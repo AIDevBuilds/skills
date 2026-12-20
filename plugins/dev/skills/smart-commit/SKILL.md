@@ -1,6 +1,6 @@
 ---
 name: smart-commit
-description: Write a Conventional Commits message from the staged (or chosen) changes and commit only after you approve. Never bypasses hooks or amends. Use when asked to commit changes.
+description: "Use this for every git commit the user asks for (\"commit my changes\", \"commit this\", \"make a commit\"), instead of running git commit directly. Reads the staged or chosen changes, writes a Conventional Commits message, and commits only after the user approves. Never bypasses hooks or amends."
 ---
 
 # Smart Commit Skill

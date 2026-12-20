@@ -16,7 +16,7 @@ Update later with `/plugin marketplace update aidevbuilds`.
 
 | Plugin | What it holds | Status |
 |---|---|---|
-| `dev` | Skills, reviewer agents and hooks for everyday software work: pull requests, releases, commits, reviews | 0.1.0 |
+| `dev` | Skills and a hook for everyday software work: pull requests, releases, commits, reviews | 0.1.1 |
 | `writing` | Checks for technical writing: AI tells, grounding, finding the right term | planned |
 | `agent-kit` | Tools for building and testing your own agents and skills | planned |
 | `content-pipeline` | Listed, not copied: a full blog and YouTube content pipeline. Needs a clone and its `setup.sh` | planned |
