@@ -6,5 +6,13 @@
   "metadata": {
     "description": "Claude Code plugins from AIDevBuilds: small, tested skills, agents and hooks for software work."
   },
-  "plugins": []
+  "plugins": [
+    {
+      "name": "dev",
+      "source": "./plugins/dev",
+      "description": "Open a pull request, cut a release, write a commit message, review a PR. Every write waits for your approval.",
+      "version": "0.1.0",
+      "category": "development"
+    }
+  ]
 }

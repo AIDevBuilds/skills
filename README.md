@@ -16,12 +16,26 @@ Update later with `/plugin marketplace update aidevbuilds`.
 
 | Plugin | What it holds | Status |
 |---|---|---|
-| `dev` | Skills, reviewer agents and hooks for everyday software work: pull requests, releases, commits, reviews | coming soon |
+| `dev` | Skills, reviewer agents and hooks for everyday software work: pull requests, releases, commits, reviews | 0.1.0 |
 | `writing` | Checks for technical writing: AI tells, grounding, finding the right term | planned |
 | `agent-kit` | Tools for building and testing your own agents and skills | planned |
 | `content-pipeline` | Listed, not copied: a full blog and YouTube content pipeline. Needs a clone and its `setup.sh` | planned |
 
 The table is updated as each shelf ships. See [CHANGELOG.md](CHANGELOG.md).
+
+## dev
+
+| Item | Kind | What it does |
+|---|---|---|
+| `create-pr` | skill | Reads the commits and diff ahead of the target branch, runs the repo's own lint and build, drafts the PR, and opens it with `gh` only after you approve |
+| `release` | skill | Bumps the version (semver) in the repo's version file, writes the changelog entry from commits since the last tag, and commits and tags after you approve. Never pushes |
+| `review-pr` | skill | Reviews a PR for bugs, security, error handling, breaking changes, tests, duplication and performance; findings by severity and a verdict |
+| `smart-commit` | skill | Writes a Conventional Commits message from your changes and commits after you approve. Never bypasses hooks or amends |
+| `pr-review-reminder` | hook | After `gh pr create`, reminds Claude to run the code and security reviews before handing the PR over. Branches named `review-*` are skipped. Needs `jq` |
+
+```
+/plugin install dev@aidevbuilds
+```
 
 ## How this repo works
 

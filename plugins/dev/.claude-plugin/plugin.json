@@ -1,0 +1,9 @@
+{
+  "name": "dev",
+  "version": "0.1.0",
+  "description": "Everyday software work: open a pull request, cut a release, write a commit message, review a PR. Every write waits for your approval.",
+  "author": { "name": "AIDevBuilds" },
+  "repository": "https://github.com/AIDevBuilds/skills",
+  "license": "MIT",
+  "keywords": ["git", "github", "pull-request", "release", "code-review", "conventional-commits"]
+}
