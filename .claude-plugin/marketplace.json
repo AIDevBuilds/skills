@@ -1,0 +1,10 @@
+{
+  "name": "aidevbuilds",
+  "owner": {
+    "name": "AIDevBuilds"
+  },
+  "metadata": {
+    "description": "Claude Code plugins from AIDevBuilds: small, tested skills, agents and hooks for software work."
+  },
+  "plugins": []
+}
