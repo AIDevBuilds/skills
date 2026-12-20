@@ -16,7 +16,7 @@ Update later with `/plugin marketplace update aidevbuilds`.
 
 | Plugin | What it holds | Status |
 |---|---|---|
-| `dev` | Skills and a hook for everyday software work: pull requests, releases, commits, reviews | 0.2.0 |
+| `dev` | Skills and a hook for everyday software work: pull requests, releases, commits, reviews | 0.3.0 |
 | `writing` | Checks for technical writing: AI tells, grounding, finding the right term | planned |
 | `agent-kit` | Tools for building and testing your own agents and skills | planned |
 | `content-pipeline` | Listed, not copied: a full blog and YouTube content pipeline ([repo](https://github.com/AIDevBuilds/claude-content-pipeline)). The skills need a clone, its `./setup.sh` and your own `config.json` | 0.4.0 |
@@ -28,7 +28,7 @@ The table is updated as each shelf ships. See [CHANGELOG.md](CHANGELOG.md).
 | Item | Kind | What it does |
 |---|---|---|
 | `create-pr` | skill | Reads the commits and diff ahead of the target branch, runs the repo's own checks, scans the added lines for secrets, writes a reviewer-first PR with a risk call, and pushes and opens it with `gh` only after you approve |
-| `release` | skill | Bumps the version (semver) in the repo's version file, writes the changelog entry from commits since the last tag, and commits and tags after you approve. Never pushes |
+| `release` | skill | Bumps every version field (plugin, marketplace entry, package.json, pyproject, VERSION), writes the changelog entry from commits since the last tag, and commits and tags after you approve; uses a release branch and PR when main is protected. Never pushes |
 | `review-pr` | skill | Reviews a PR for bugs, security, error handling, breaking changes, tests, duplication and performance; findings by severity and a verdict |
 | `smart-commit` | skill | Writes a Conventional Commits message from your changes and commits after you approve. Never bypasses hooks or amends |
 | `pr-review-reminder` | hook | After `gh pr create`, reminds Claude to run the code and security reviews before handing the PR over. Branches named `review-*` are skipped. Needs `jq` |
