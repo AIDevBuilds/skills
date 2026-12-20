@@ -4,6 +4,15 @@ One entry per release, per plugin. Newest first. Format: [Keep a Changelog](http
 
 ## dev
 
+### 0.3.0 (2026-12-20)
+- `release` rewritten:
+  - It reads and bumps every version field the repo has: `plugin.json`, a plugin's marketplace entry, `package.json`, `pyproject.toml` or a `VERSION` file. It refuses when they disagree.
+  - `plugin=<name>` releases one plugin in a marketplace repo, with `<name>-vX.Y.Z` tags and commits limited to that plugin.
+  - When the default branch blocks direct pushes, it works on a `release/` branch, opens the PR through `create-pr`, and `/release tag` tags the merged commit.
+  - It uses existing `[Unreleased]` items as written, never drops a commit silently, flags lines that name companies, people or internal systems, and suggests the bump from the changes.
+  - It signs the commit and tag when the repo requires it, never pushes, and prints the push and `gh release create --draft` commands.
+- New `scripts/bump_version.py`: dry run by default, prints a diff, edits only the version text (8 tests).
+
 ### 0.2.0 (2026-12-20)
 - `create-pr` rewritten:
   - It finds and runs the repo's own checks (lint, typecheck, test, build) from its config and CI, never a guessed command.
