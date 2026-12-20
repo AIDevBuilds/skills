@@ -19,7 +19,7 @@ Update later with `/plugin marketplace update aidevbuilds`.
 | `dev` | Skills and a hook for everyday software work: pull requests, releases, commits, reviews | 0.1.1 |
 | `writing` | Checks for technical writing: AI tells, grounding, finding the right term | planned |
 | `agent-kit` | Tools for building and testing your own agents and skills | planned |
-| `content-pipeline` | Listed, not copied: a full blog and YouTube content pipeline. Needs a clone and its `setup.sh` | planned |
+| `content-pipeline` | Listed, not copied: a full blog and YouTube content pipeline ([repo](https://github.com/AIDevBuilds/claude-content-pipeline)). The skills need a clone, its `./setup.sh` and your own `config.json` | 0.4.0 |
 
 The table is updated as each shelf ships. See [CHANGELOG.md](CHANGELOG.md).
 
