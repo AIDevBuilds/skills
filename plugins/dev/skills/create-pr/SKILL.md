@@ -1,230 +1,95 @@
 ---
 name: create-pr
-description: Raise a GitHub pull request from the current branch: reads the commits and diff ahead of the target, runs the repo's own lint and build, drafts the title, description and labels, and runs gh pr create only after you approve. Use when asked to open, raise or create a PR.
+description: Use when asked to open, raise or create a pull request. Builds the title and body from the real commits and diff, runs the repo's own checks, and pushes and opens the PR only after an explicit yes. Not for reviewing a PR; that is review-pr.
 ---
 
-# Create PR Skill
-
-## Trigger
-`/create-pr [branch=<target>] [title=<title>] [draft=true]`
-
-## Description
-Detects the current branch, analyses all commits and diffs ahead of a target branch, auto-generates a polished PR title and description, confirms with the user, then raises the PR via `gh pr create`. Outputs the live PR URL on success.
-
-## Parameter Parsing
-
-Parse the raw argument string for these optional key=value tokens (order does not matter, all are optional):
-
-| Token | Type | Default | Example |
-|---|---|---|---|
-| `branch` | string | `main` | `branch=develop` |
-| `title` | string | *(auto-generate)* | `title="Fix login bug"` |
-| `draft` | boolean | `false` | `draft=true` |
-
-Anything not matching a known key is ignored. If a `title` is supplied, skip title generation in Step 5 and use it verbatim.
-
-## Instructions
-
-Follow every step in order. Do not run `gh pr create` until the user explicitly approves in Step 6.
-
----
-
-### Step 1 — Resolve context
-
-Run all three commands in parallel:
-
-```bash
-git branch --show-current
-gh repo view --json nameWithOwner,defaultBranchRef -q '"Repo: \(.nameWithOwner) | Default branch: \(.defaultBranchRef.name)"'
-git remote -v
-```
-
-- Store the current branch as `SOURCE_BRANCH`.
-- If `SOURCE_BRANCH` is the same as `TARGET_BRANCH`, stop and tell the user they are already on the target branch — a PR cannot be raised.
-- If `SOURCE_BRANCH` is `main`, `master`, `develop`, or `staging`, warn the user ("You are on `SOURCE_BRANCH` — are you sure you want to raise a PR from this branch?") and wait for confirmation before continuing.
-
----
-
-### Step 2 — Fetch commits and diff
-
-Run both commands in parallel (substituting resolved values):
-
-```bash
-git log origin/<TARGET_BRANCH>...HEAD --oneline --no-merges
-git diff origin/<TARGET_BRANCH>...HEAD
-```
-
-If `git log` returns no commits, stop and tell the user there is nothing ahead of `<TARGET_BRANCH>` to PR.
-
-Also run:
-```bash
-git log origin/<TARGET_BRANCH>...HEAD --oneline --no-merges | wc -l
-```
-Store the commit count. If it exceeds 50, note in the PR description that the review covers a large changeset.
-
----
-
-### Step 3 — Detect change type and labels
-
-Read the commit messages and diff to determine the dominant change type. Use this mapping to select labels:
-
-| Commit prefix(es) present | Label to apply |
-|---|---|
-| `feat`, `feature` | `enhancement` |
-| `fix`, `bug` | `bug` |
-| `docs` | `documentation` |
-| `test`, `tests` | `testing` |
-| `refactor` | `refactor` |
-| `chore`, `ci`, `build` | `chore` |
-| `perf` | `performance` |
-| `breaking` anywhere in message body | `breaking change` |
-
-Apply all labels that match — a PR can carry more than one. If no prefix matches, apply no labels.
-
-Also flag `HAS_BREAKING_CHANGE = true` if any commit message contains `BREAKING CHANGE:` or `breaking:` (case-insensitive), or if the diff removes or renames exported symbols/API routes.
-
----
-
-### Step 4 — Pre-flight checks
-
-Find the repo's own check commands; never invent one. Look, in this order, at: `package.json` scripts (`lint`, `build`, `test`), a `Makefile` (`lint`, `test`, `check`), `pyproject.toml` / `tox.ini` / `noxfile.py`, then the CI workflow in `.github/workflows/`. Use what the repo already runs in CI.
-
-Run the lint command first. If it reports errors (warnings are fine):
-
-- Display the errors clearly to the user.
-- Stop and say:
-
-  > "Lint errors found. Fix them before raising a PR."
-
-Do **not** proceed further.
-
-If lint passes, run the build (or test) command. If it exits non-zero:
-
-- Display the relevant error output.
-- Stop and say:
-
-  > "Build failed. Fix the errors above before raising a PR."
-
-Do **not** proceed further.
-
-If the repo has no lint or build command at all, say so in the preview (Step 6) instead of skipping silently.
-
-Only if **both lint and build pass** continue to Step 5.
-
----
-
-### Step 5 — Generate PR title and description
-
-**Title** (skip if the user supplied `title=`):
-- Imperative mood, ≤72 characters.
-- If there is one commit: derive from that commit's subject.
-- If there are multiple commits: synthesise a title that captures the overall theme.
-- Prefix with the detected type if unambiguous: e.g. `feat(auth): add OAuth2 login`.
-
-**Description** — always generate, structured exactly as follows:
-
-```markdown
-## Summary
-
-<2–4 sentences: what this PR does and why it exists. Focus on motivation and outcome, not the mechanics.>
-
-## Changes Made
-
-<Bullet list of logical changes — group related file changes together. Do NOT list every file; describe what changed at a feature/module level.>
-
-- 
-- 
-
-## Testing Done
-
-<Describe how this was verified. If no tests exist, state that explicitly and note any manual testing steps.>
-
-## Screenshots
-
-<!-- Add screenshots or recordings here if the PR includes UI changes. Remove this section if not applicable. -->
-
-## Breaking Changes
-
-<If HAS_BREAKING_CHANGE is true: describe what breaks, what callers must update, and any migration steps.>
-<If HAS_BREAKING_CHANGE is false: write "None.">
-```
-
----
-
-### Step 6 — Present for approval
-
-Show a preview panel:
-
-```
-─────────────────────────────────────────
-  PR PREVIEW
-─────────────────────────────────────────
-  From : SOURCE_BRANCH
-  Into : TARGET_BRANCH
-  Draft: yes / no
-  Labels: label1, label2  (or "none")
-
-  Title:
-  <generated title>
-
-  Description:
-  <full generated description>
-─────────────────────────────────────────
-```
-
-Then ask:
-
-> "Ready to create this PR? Reply `yes` to create, `edit title`, `edit description`, or `no` to cancel."
-
-**If `edit title`:** ask for the new title, update it, re-display the preview, ask again.
-**If `edit description`:** ask what to change (the user may provide a full replacement or specific edits), regenerate, re-display, ask again.
-**If `no` or cancel:** stop. Tell the user no PR was created.
-**If `yes`:** proceed to Step 7.
-
----
-
-### Step 7 — Create the PR
-
-Build the `gh pr create` command from the confirmed values:
-
-```bash
-gh pr create \
-  --base <TARGET_BRANCH> \
-  --head <SOURCE_BRANCH> \
-  --title "<confirmed title>" \
-  --body "$(cat <<'EOF'
-<confirmed description>
-EOF
-)" \
-  [--draft]               # include only if draft=true \
-  [--label "label1" --label "label2"]  # include only if labels were detected
-```
-
-Run the command and capture its output.
-
----
-
-### Step 8 — Report outcome
-
-**On success:**
-Display:
-```
-PR created successfully.
-URL: <PR URL from gh output>
-```
-
-**On failure** (non-zero exit or error in output):
-Show the raw error from `gh` and suggest common fixes:
-- Not authenticated → `gh auth login`
-- Branch not pushed → `git push -u origin <SOURCE_BRANCH>` then retry
-- Label does not exist on the repo → re-run without `--label` flags
-
----
-
-## Constraints
-
-- Never run `gh pr create` before receiving explicit `yes` in Step 6.
-- Never force-push or modify commits as part of this skill.
-- If `gh` is not installed or not authenticated, report the error immediately and stop.
-- Do not invent file paths or line numbers — derive everything from actual `git log` and `git diff` output.
-- Labels are applied with `--label` flags only if they already exist on the remote repo; if `gh` returns a label error, retry without labels and note this to the user.
+# Create a pull request
+
+A PR is read by someone who did not write the change. This skill writes it for that reader,
+from what git actually shows, and changes nothing on the remote until the user says yes.
+
+Optional arguments, in any order: `branch=<target>` (default: the repo's default branch),
+`title="<title>"` (used as given), `draft=yes` (default: ready for review).
+
+## Steps
+
+### 1. Work out where the PR goes
+Run in parallel: `git branch --show-current`, `gh repo view --json nameWithOwner,defaultBranchRef`,
+`git rev-parse --abbrev-ref --symbolic-full-name @{u}` (fails when there is no upstream).
+- Source equals target: stop, there is nothing to merge.
+- Source is the default branch or a protected one
+  (`gh api repos/<owner>/<repo>/branches?protected=true -q '.[].name'`): stop and ask before going on.
+- Note whether the branch has an upstream and how many commits it is ahead of it
+  (`git rev-list --count @{u}..HEAD`).
+Done when: source, target, and the push state (no upstream, ahead by N, or up to date) are known.
+
+### 2. Read what changed
+`git fetch origin <target>`, then `git log origin/<target>..HEAD --no-merges --format='%h %s%n%b'`,
+`git diff --stat origin/<target>...HEAD` and the full `git diff origin/<target>...HEAD`.
+- No commits ahead: stop and say so.
+- Collect ticket references from the messages (`#123`, `Closes #45`, a full issue URL).
+- Note breaking changes: `BREAKING CHANGE:` or `!:` in a message, or removed or renamed public
+  names, routes, flags or config keys in the diff.
+Done when: the commit list, file summary, references and breaking changes are written down.
+
+### 3. Check signatures when the target requires them
+`gh api repos/<owner>/<repo>/rules/branches/<target>` lists the rules on the target. If one has
+`"type": "required_signatures"`, find commits with no signature:
+`for c in $(git rev-list origin/<target>..HEAD); do git cat-file commit $c | grep -q '^gpgsig' || echo $c; done`
+(local verification is not needed; the header is enough).
+Done when: the result is "not required", "all signed", or a list of unsigned commits for the preview.
+
+### 4. Run the repo's own checks
+Find the commands the repo already uses, as described in
+[references/checks.md](references/checks.md), and run them in this order: lint, typecheck, test,
+build. Never invent a command. If one fails, show its error output and stop: the PR is not
+opened while checks fail.
+Done when: every check is marked passed, or skipped with the reason (for example "no lint script").
+
+### 5. Look for secrets in the added lines
+Scan only lines starting with `+` in the diff for key-shaped text: private key blocks
+(`-----BEGIN ... PRIVATE KEY-----`), `AKIA` followed by 16 capitals or digits, `ghp_`, `gho_`,
+`github_pat_`, `sk-` followed by 20+ characters, `xox[bp]-`, and `password`, `secret` or `token`
+assigned a literal string. Any match: show the file and line with the value masked, and stop.
+Done when: the scan found nothing, or the user has removed the match and the scan is clean.
+
+### 6. Pick labels the repo already has
+`gh label list --json name -q '.[].name'`. Map the change type to a label only if that label
+exists: new feature to `enhancement`, fix to `bug`, docs-only to `documentation`, breaking change
+to a label containing "breaking". Never create a label.
+Done when: the label list is final, possibly empty.
+
+### 7. Write the title and body
+Title: imperative, at most 72 characters, from the single commit or the common theme of several.
+Keep a conventional prefix only if the repo's commits use them. Body: follow
+[references/body-template.md](references/body-template.md). Every statement comes from steps 2-5;
+anything only the author knows is left as a `TODO:` line for them. Add no tool or AI
+attribution unless the repo's own instructions ask for it.
+Done when: title and body are written and every section in the template is filled or removed.
+
+### 8. Show the preview and wait for an answer
+Show, in this order: from and into, the push command if one is needed
+(`git push -u origin <source>`), draft or ready, labels, check results, unsigned commits if any,
+title, body. Then ask: reply `yes` to push and open it, `edit title`, `edit body`, `draft`, or
+`no`. Apply edits, show the preview again, and ask again.
+Done when: the user answered `yes` or `no`. On `no`, stop and say nothing was pushed or opened.
+
+### 9. Push and open
+After `yes` only:
+1. If the branch has no upstream or is ahead, run the push command shown in the preview. Never
+   force. If the push is rejected, show the error and stop; do not pull, rebase or retry.
+2. Save the body in a temp file and run
+   `gh pr create --base <target> --head <source> --title "<title>" --body-file <file>`, adding
+   `--draft` and one `--label` per label when set.
+3. If `gh` rejects a label, run it once more without labels and say which label was dropped.
+Done when: `gh` returned a PR URL, or an error that is shown in full.
+
+### 10. Report
+Give the URL. If commits are unsigned and the target requires signatures, say the PR must be
+merged with squash (GitHub signs the squash commit). Suggest running `review-pr` on it next.
+Done when: the user has the URL and any merge warning.
+
+## Never
+- Push or open anything before an explicit `yes` in step 8.
+- Force-push, amend, rebase or skip hooks (`--no-verify`) as part of this skill.
+- Put a secret, an internal hostname or a customer name from the diff into the title or body.
