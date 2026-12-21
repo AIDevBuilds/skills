@@ -1,0 +1,55 @@
+---
+// Starlight's own footer, with a "get new skills by email" link above it on every page.
+// A plain link to the newsletter, never an embedded form.
+import Default from '@astrojs/starlight/components/Footer.astro';
+---
+
+<aside class="subscribe" aria-label="Newsletter">
+	<p class="subscribe-text">
+		<strong>Get new skills by email.</strong>{' '}
+		Subscribe to the AIDevBuilds newsletter to hear when a skill or hook is added.
+	</p>
+	<a class="subscribe-button" href="https://newsletter.aidevbuilds.com">Subscribe</a>
+</aside>
+<Default {...Astro.props} />
+
+<style>
+	.subscribe {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 1rem 1.5rem;
+		flex-wrap: wrap;
+		margin-top: 3rem;
+		padding: 1rem 1.25rem;
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: 0.75rem;
+	}
+	.subscribe-text {
+		flex: 1 1 18rem;
+		margin: 0;
+		font-size: var(--sl-text-sm);
+		color: var(--sl-color-gray-2);
+	}
+	.subscribe-text strong {
+		color: var(--sl-color-white);
+	}
+	.subscribe-button {
+		flex-shrink: 0;
+		padding: 0.5rem 1.1rem;
+		border-radius: 999px;
+		background: var(--aidb-violet);
+		color: #fff;
+		font-weight: 600;
+		font-size: var(--sl-text-sm);
+		text-decoration: none;
+	}
+	.subscribe-button:hover {
+		background: var(--aidb-violet-hover);
+		color: #fff;
+	}
+	/* The block above already sets the space after the page content. */
+	:global(footer .meta) {
+		margin-top: 1.5rem;
+	}
+</style>

@@ -34,3 +34,7 @@ small change goes straight to [blueprint](/skills/blueprint/); a tiny one is jus
 
 - **spike**: one question blocks the design; answer it with throwaway code, then return.
 - **root-cause**: a bug enters at the build step with a failing reproduction.
+
+## New skills by email
+
+New skills and hooks are announced in the [AIDevBuilds newsletter](https://newsletter.aidevbuilds.com).
