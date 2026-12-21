@@ -4,6 +4,15 @@ One entry per release, per plugin. Newest first. Format: [Keep a Changelog](http
 
 ## dev
 
+### 0.8.0 (2026-12-21)
+- New skill `shape-first` (run it as `/shape-first`; it never starts on its own): designs a change with you before any code is written.
+  - It traces what the change touches (callers, state owners, tests), then drafts two shapes that differ in where the seam goes or who owns the state. Each shape lists its types, signatures, seams, error modes and what callers must know.
+  - It scores both on four questions (one owner per piece of state, one way per task, what callers must know, call sites changed) and recommends one.
+  - The agreed shape is written to `docs/design/<slug>.md`, with the rejected option and the reason.
+  - During the build it stops and asks when a public signature changes, shared state appears, a second workaround shows up, or something out of scope is needed, and records each change in the sheet. At the end it checks the diff against the sheet.
+  - Small changes (one file, about 30 lines, no new type or shared state) skip the ceremony and are done directly.
+  - `deep` asks three read-only subagents for a shape each under a different constraint (small surface, easy common case, swappable edges) and compares them side by side.
+
 ### 0.7.0 (2026-12-21)
 - New hook `git-guardrails` (`PreToolUse`, Bash): blocks git commands that destroy work or rewrite shared history before they run. That covers force and delete pushes, `reset --hard`, `clean -f`, discarding checkouts, switches and restores, `stash drop`/`clear`, `branch -D`, `tag -d`, reflog expiry, `filter-branch`, `update-ref -d`, forced worktree removal, and `!` aliases.
   - It parses the command instead of searching the text, so chains, `bash -c`, `sudo`, `env`, `xargs`, `$(...)`, `git -C` and combined flags do not hide a call, and a command that is only mentioned (`echo`, `grep`, a heredoc written to a file) passes.
