@@ -13,9 +13,9 @@ Look for:
 - Contracts: a renamed or removed export, a changed parameter or return shape, a changed
   default, a schema change without a migration, a changed status code or error type.
 - Units and formats: seconds and milliseconds, cents and amounts, inclusive and exclusive ends.
-- Repo rules: anything in CLAUDE.md or the contributing guide that the change breaks.
 
 For each bug, give a repro: a command, a test, or the exact input. If you cannot run one, say
 why, and the finding is marked unverified.
 
-Do not report: style, naming, or what you would have written differently.
+Do not report: style, naming, rule breaks the repo-rules lens covers, or what you would have
+written differently.
