@@ -6,7 +6,8 @@ copied out alone. Keep copies identical (a test compares them when there are two
 What it handles: `;`, `&&`, `||`, `|`, `&`, newlines and parentheses as separators;
 redirections (`> file`, `2>&1`) dropped; `$(...)` and backticks parsed as commands of
 their own; heredoc bodies dropped, unless they feed a shell, then parsed; leading
-`VAR=value` words dropped; wrappers unwrapped (sudo, doas, env, command, builtin, exec,
+`VAR=value` words split off (kept as the command's environment by `split_with_env`, which also
+carries `export VAR=value` forward to later commands); wrappers unwrapped (sudo, doas, env, command, builtin, exec,
 nohup, time, nice, timeout, xargs, eval, and `bash|sh|zsh|dash|ksh -c '...'`).
 What it does not: run anything, expand variables, or see inside scripts and aliases.
 """
@@ -111,10 +112,17 @@ _WRAP_ARGS = {
 }
 
 
-def _unwrap(words: list[str], depth: int) -> list[list[str]]:
+def _assign(env: dict[str, str], word: str) -> None:
+    key, _, value = word.partition("=")
+    env[key] = value
+
+
+def _unwrap(words: list[str], depth: int, env: dict[str, str]) -> list[tuple[dict[str, str], list[str]]]:
     """Peel wrappers off one simple command. May return several (bash -c 'a; b')."""
+    env = dict(env)
     while words:
         while words and _ASSIGN.match(words[0]):
+            _assign(env, words[0])
             words = words[1:]
         if not words:
             return []
@@ -125,39 +133,55 @@ def _unwrap(words: list[str], depth: int) -> list[list[str]]:
             while i < len(words) and words[i].startswith("-"):
                 flag = words[i]
                 if name == "env" and flag in {"-S", "--split-string"} and i + 1 < len(words):
-                    return split_commands(words[i + 1], depth + 1)
+                    return split_with_env(words[i + 1], depth + 1, env)
                 i += 2 if flag in takes_arg else 1
             if name == "timeout" and i < len(words):
                 i += 1  # the duration
             if name == "env":
                 while i < len(words) and _ASSIGN.match(words[i]):
+                    _assign(env, words[i])
                     i += 1
             words = words[i:]
             continue
         if name == "eval":
-            return split_commands(" ".join(words[1:]), depth + 1)
+            return split_with_env(" ".join(words[1:]), depth + 1, env)
         if name in SHELLS:
             for i, w in enumerate(words[1:], start=1):
                 if w.startswith("-") and not w.startswith("--") and "c" in w[1:]:
                     if i + 1 < len(words):
-                        return split_commands(words[i + 1], depth + 1)
+                        return split_with_env(words[i + 1], depth + 1, env)
                     return []
-            return [words]
-        return [words]
+            return [(env, words)]
+        return [(env, words)]
     return []
+
+
+def split_with_env(text: str, depth: int = 0,
+                   env: dict[str, str] | None = None) -> list[tuple[dict[str, str], list[str]]]:
+    """Every simple command in `text` as (environment, argv): the `VAR=value` words in front of
+    it, from `env VAR=value`, from an outer command (`X=1 bash -c '...'`) and from an earlier
+    `export VAR=value` in the same text."""
+    if depth > _MAX_DEPTH or not text.strip():
+        return []
+    env = dict(env or {})
+    text = text.replace("\\\n", " ")
+    text, scripts = _strip_heredocs(text)
+    result: list[tuple[dict[str, str], list[str]]] = []
+    for script in scripts:
+        result.extend(split_with_env(script, depth + 1, env))
+    for match in _SUBST.finditer(text):
+        result.extend(split_with_env(match.group(1) or match.group(2) or "", depth + 1, env))
+    for seg in _segments(_tokens(text)):
+        found = _unwrap(seg, depth, env)
+        result.extend(found)
+        for cmd_env, argv in found:
+            if argv and argv[0] in {"export", "declare", "typeset"}:
+                for w in argv[1:]:
+                    if _ASSIGN.match(w):
+                        _assign(env, w)
+    return result
 
 
 def split_commands(text: str, depth: int = 0) -> list[list[str]]:
     """Every simple command in `text`, wrappers removed, as argv lists."""
-    if depth > _MAX_DEPTH or not text.strip():
-        return []
-    text = text.replace("\\\n", " ")
-    text, scripts = _strip_heredocs(text)
-    result: list[list[str]] = []
-    for script in scripts:
-        result.extend(split_commands(script, depth + 1))
-    for match in _SUBST.finditer(text):
-        result.extend(split_commands(match.group(1) or match.group(2) or "", depth + 1))
-    for seg in _segments(_tokens(text)):
-        result.extend(_unwrap(seg, depth))
-    return result
+    return [argv for _env, argv in split_with_env(text, depth)]
