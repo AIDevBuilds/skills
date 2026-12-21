@@ -4,6 +4,17 @@ One entry per release, per plugin. Newest first. Format: [Keep a Changelog](http
 
 ## dev
 
+### 0.8.0 (2026-12-21)
+- New skill `blueprint` (run it as `/blueprint`; it never starts on its own): designs a change with you before any code is written.
+  - It reads the spec for the work if there is one (`docs/specs/` or a linked issue) and keeps its acceptance tests, then traces what the change touches (callers, state owners, tests).
+  - It drafts two shapes that differ in where the seam goes or who owns the state. Each lists its types, signatures, seams, error modes and what callers must know.
+  - It scores both on four questions (one owner per piece of state, one way per task, what callers must know, call sites changed) and recommends one.
+  - The agreed shape is written to `docs/blueprints/<slug>.md`, with the rejected option and the reason.
+  - Work too big for one session goes to `split-tickets` instead of being built in one go.
+  - During the build it stops and asks when a public signature changes, shared state appears, a second workaround shows up, or something out of scope is needed, and records each change in the blueprint. At the end it checks the diff against the blueprint and runs the spec's acceptance tests.
+  - Small changes (one file, about 30 lines, no new type or shared state) skip the ceremony and are done directly.
+  - `deep` asks three read-only subagents for a shape each under a different constraint (small surface, easy common case, swappable edges) and compares them side by side.
+
 ### 0.7.0 (2026-12-21)
 - New hook `git-guardrails` (`PreToolUse`, Bash): blocks git commands that destroy work or rewrite shared history before they run. That covers force and delete pushes, `reset --hard`, `clean -f`, discarding checkouts, switches and restores, `stash drop`/`clear`, `branch -D`, `tag -d`, reflog expiry, `filter-branch`, `update-ref -d`, forced worktree removal, and `!` aliases.
   - It parses the command instead of searching the text, so chains, `bash -c`, `sudo`, `env`, `xargs`, `$(...)`, `git -C` and combined flags do not hide a call, and a command that is only mentioned (`echo`, `grep`, a heredoc written to a file) passes.
