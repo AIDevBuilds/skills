@@ -4,6 +4,10 @@ One entry per release, per plugin. Newest first. Format: [Keep a Changelog](http
 
 ## dev
 
+### 0.10.0 (2026-12-21)
+- `create-pr` links the work it delivers. It finds the brief, work order or blueprint (`brief=<path or #issue>`, or a file under `docs/briefs/`, `docs/work-orders/` or `docs/blueprints/` that the diff touches or the branch name matches). It takes "Why" from the brief's goal, links it under Links, and adds an Acceptance tests table. A test counts as covering an acceptance test only if it ran in the checks step; the rest are listed as not covered, with the reason. Its report suggests `review-pr` with `brief=`, so the brief lens runs.
+- `blueprint` uses the new names of the skills around it: it reads a brief or work order (`docs/briefs/`, `docs/work-orders/`), hands large work to `work-orders` (with `brief` first when there is none), and its template's `Spec:` line is now `Brief:`.
+
 ### 0.9.0 (2026-12-21)
 - `review-pr` gets two new lenses:
   - **repo-rules**: checks the diff against the repo's own written rules (CLAUDE.md and AGENTS.md on the path to each changed file, CONTRIBUTING, style guides, decision records, review precedents). Each finding names where the rule is written and is marked hard (a written rule) or judgement (a small built-in baseline, never above `check`). Anything a configured linter or formatter already enforces is skipped.

@@ -9,7 +9,8 @@ A PR is read by someone who did not write the change. This skill writes it for t
 from what git actually shows, and changes nothing on the remote until the user says yes.
 
 Optional arguments, in any order: `branch=<target>` (default: the repo's default branch),
-`title="<title>"` (used as given), `draft=yes` (default: ready for review).
+`title="<title>"` (used as given), `draft=yes` (default: ready for review), `brief=<path or #issue>`
+(the brief, work order or blueprint this PR delivers).
 
 ## Steps
 
@@ -28,9 +29,13 @@ Done when: source, target, and the push state (no upstream, ahead by N, or up to
 `git diff --stat origin/<target>...HEAD` and the full `git diff origin/<target>...HEAD`.
 - No commits ahead: stop and say so.
 - Collect ticket references from the messages (`#123`, `Closes #45`, a full issue URL).
+- Find what this PR delivers: the `brief=` argument; else a file under `docs/briefs/`,
+  `docs/work-orders/` or `docs/blueprints/` that the diff adds or changes, or whose name matches
+  the branch. Read its goal and acceptance tests (or criteria).
 - Note breaking changes: `BREAKING CHANGE:` or `!:` in a message, or removed or renamed public
   names, routes, flags or config keys in the diff.
-Done when: the commit list, file summary, references and breaking changes are written down.
+Done when: the commit list, file summary, references, breaking changes and the brief (or its
+absence) are written down.
 
 ### 3. Check signatures when the target requires them
 `gh api repos/<owner>/<repo>/rules/branches/<target>` lists the rules on the target. If one has
@@ -86,7 +91,8 @@ Done when: `gh` returned a PR URL, or an error that is shown in full.
 
 ### 10. Report
 Give the URL. If commits are unsigned and the target requires signatures, say the PR must be
-merged with squash (GitHub signs the squash commit). Suggest running `review-pr` on it next.
+merged with squash (GitHub signs the squash commit). Suggest running `review-pr` on it next,
+with `brief=<path>` when step 2 found one, so its brief lens checks the acceptance tests.
 Done when: the user has the URL and any merge warning.
 
 ## Never
