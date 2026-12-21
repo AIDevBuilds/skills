@@ -4,6 +4,11 @@ One entry per release, per plugin. Newest first. Format: [Keep a Changelog](http
 
 ## dev
 
+### 0.8.1 (2026-12-21)
+- Renamed the `git-guardrails` hook to `git-safety`, with its folder, files and messages. Nothing to do after updating: the plugin wires the hook itself.
+- Settings renamed to `GIT_SAFETY_MODE` and `GIT_SAFETY_ALLOW`. The old `GIT_GUARDRAILS_MODE` and `GIT_GUARDRAILS_ALLOW` still work when the new name is not set, and will be dropped in a later release.
+- 2 new tests (old names still read; the new name wins), 22 in all.
+
 ### 0.8.0 (2026-12-21)
 - New skill `blueprint` (run it as `/blueprint`; it never starts on its own): designs a change with you before any code is written.
   - It reads the spec for the work if there is one (`docs/specs/` or a linked issue) and keeps its acceptance tests, then traces what the change touches (callers, state owners, tests).
