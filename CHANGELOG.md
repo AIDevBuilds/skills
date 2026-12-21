@@ -4,6 +4,15 @@ One entry per release, per plugin. Newest first. Format: [Keep a Changelog](http
 
 ## dev
 
+### 0.5.0 (2026-12-21)
+- `smart-commit` rewritten:
+  - New `scripts/scan_staged.py` checks only the staged files for credential file names, key-shaped strings, files over 1 MB, binaries and generated folders. It prints file, line and kind, never the matched text, and never opens a file flagged by name (10 tests).
+  - It reads the repo's commit rules (commitlint, CONTRIBUTING, CLAUDE.md or AGENTS.md) and recent history, and follows them over its own defaults.
+  - When the staged files hold unrelated changes, it proposes a split by whole files and re-stages each group after a yes.
+  - The body is optional for small changes. It adds `BREAKING CHANGE:` and `Refs #n` footers when they apply, and no trailer unless the repo requires one or you ask.
+  - On a failed hook, it proposes a fix, applies it only after a yes, and makes a new commit. It stops if signing fails. Never `--no-verify`, `--amend` or a push.
+- New `references/message-rules.md`: the eleven Conventional Commits types and when to use each.
+
 ### 0.4.0 (2026-12-20)
 - `review-pr` rewritten:
   - It reviews a PR by number or URL, or the current branch against its base.

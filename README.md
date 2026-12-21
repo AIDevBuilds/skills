@@ -31,7 +31,7 @@ The table is updated as each shelf ships. See [CHANGELOG.md](CHANGELOG.md).
 | `release` | skill | Bumps every version field (plugin, marketplace entry, package.json, pyproject, VERSION), writes the changelog entry from commits since the last tag, and commits and tags after you approve; uses a release branch and PR when main is protected. Never pushes |
 | `review-pr` | skill | Reviews a PR or local branch with a read-only reviewer that works through six lenses (bugs, silent failures, types, tests, blast radius, light security; `deep` runs them as parallel reviewers), filters weak findings, and reports them by severity with file:line, evidence, a caller-count table and a verdict. Posts one review comment only after you approve |
 | `review-lens` | agent | The read-only reviewer `review-pr` starts (one per lens in `deep` mode); runs on your session's model |
-| `smart-commit` | skill | Writes a Conventional Commits message from your changes and commits after you approve. Never bypasses hooks or amends |
+| `smart-commit` | skill | Scans the staged files for secrets and junk, proposes a split when unrelated changes are staged together, writes a Conventional Commits message in the repo's own style, and commits after you approve. Never bypasses hooks, amends or pushes |
 | `pr-review-reminder` | hook | After `gh pr create`, reminds Claude to run the code and security reviews before handing the PR over. Branches named `review-*` are skipped. Needs `jq` |
 
 ```
