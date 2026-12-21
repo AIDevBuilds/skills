@@ -2,7 +2,7 @@
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 
-// Local only for now. When it is deployed, `site` is where it lives.
+// Published to GitHub Pages at this address by .github/workflows/pages.yml.
 export default defineConfig({
 	site: 'https://skills.aidevbuilds.com',
 	// The floating dev toolbar covers page content during local review; the built site never has it.
