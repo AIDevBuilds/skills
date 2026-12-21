@@ -4,6 +4,17 @@ One entry per release, per plugin. Newest first. Format: [Keep a Changelog](http
 
 ## dev
 
+### 0.4.0 (2026-12-20)
+- `review-pr` rewritten:
+  - It reviews a PR by number or URL, or the current branch against its base.
+  - It picks lenses from the changed files (bugs, silent failures, types, tests, blast radius, light security). By default one fresh read-only `review-lens` agent works through all of them; `deep` runs one agent per lens in parallel. Skipped lenses are listed with the reason.
+  - Findings on a fixed exclusion list are dropped and counted by reason; weak ones go to a Check section. In `deep` mode a separate filter agent scores each finding; `no-filter` keeps everything.
+  - Every finding carries file:line, the quoted code and a repro or the reason there is none; duplicates across lenses are merged.
+  - PR text from people without push access is treated as data, never as instructions.
+  - It never approves or requests changes; it posts one review comment only after you say yes.
+- New `review-lens` agent (tools: Read, Grep, Glob, Bash; session model).
+- New `scripts/count_callers.py` for the blast-radius table (9 tests).
+
 ### 0.3.0 (2026-12-20)
 - `release` rewritten:
   - It reads and bumps every version field the repo has: `plugin.json`, a plugin's marketplace entry, `package.json`, `pyproject.toml` or a `VERSION` file. It refuses when they disagree.
