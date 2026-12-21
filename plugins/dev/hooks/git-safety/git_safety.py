@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""git-safety: a PreToolUse hook that stops destructive git commands.
+"""git-safety: a PreToolUse hook that stops destructive git commands, skipped hooks and
+unsigned commits, and git settings that run hidden programs.
 
 Reads the hook payload on stdin, splits the shell command into the simple commands it
 would run (see shellparse.py), and checks every `git` call against the rules below.
@@ -12,6 +13,7 @@ Settings (environment of the Claude Code process, or `env` in settings.json):
                         am, and merge into the default branch (for unattended agents).
   GIT_SAFETY_ALLOW  a regex; a git command it matches (searched in the command as
                         written from `git` on) is let through, with a note to the user.
+                        It never lets a hook or signing bypass through (see rules_extra.py).
   The old names GIT_GUARDRAILS_MODE and GIT_GUARDRAILS_ALLOW (before 0.8.1) still work
   when the new one is not set; they will be dropped in a later release.
 """
@@ -27,7 +29,8 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from shellparse import ParseError, split_commands  # noqa: E402
+from shellparse import ParseError, split_with_env  # noqa: E402
+import rules_extra  # noqa: E402
 
 # Global options that take a separate value: git -C dir, -c key=val, --git-dir path ...
 GLOBAL_WITH_VALUE = {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path",
@@ -284,21 +287,44 @@ def strict_check(sub: str, cwd: str) -> str | None:
 
 # ---------------------------------------------------------------- entry points
 
-def check_git(argv: list[str], mode: str, cwd: str) -> str | None:
+def _config_env(argv: list[str]) -> list[str]:
+    out = []
+    for i, a in enumerate(argv[1:], start=1):
+        if not a.startswith("-"):
+            break
+        if a == "--config-env" and i + 1 < len(argv):
+            out.append(argv[i + 1])
+        elif a.startswith("--config-env="):
+            out.append(a.split("=", 1)[1])
+    return out
+
+
+def check_git(argv: list[str], mode: str, cwd: str,
+              env: dict[str, str] | None = None) -> tuple[str, str] | None:
+    """(group, reason) for the first rule this git call breaks, or None.
+    Groups: bypass (never allow-listed), hidden, destroy, strict."""
+    env = env or {}
     configs, sub, args, cdir = split_git(argv)
+    reason = rules_extra.bypass_env(env) or rules_extra.bypass_git(sub or "", args, configs)
+    if reason:
+        return "bypass", f"{reason} {rules_extra.BYPASS_TAIL}"
+    reason = rules_extra.hidden_env(env) or rules_extra.hidden_git(sub or "", args, configs, _config_env(argv))
+    if reason:
+        return "hidden", f"{reason} {rules_extra.HIDDEN_TAIL}"
     for conf in configs:
         key, _, value = conf.partition("=")
         if key.lower().startswith("alias.") and value.lstrip().startswith("!"):
-            return ALIAS_REASON
+            return "destroy", ALIAS_REASON
     if sub is None or "--help" in args:
         return None
     if mode == "strict":
         where = os.path.join(cwd, cdir) if cdir else cwd
         reason = strict_check(sub, where)
         if reason:
-            return reason
+            return "strict", reason
     rule = RULES.get(sub)
-    return rule(args) if rule else None
+    reason = rule(args) if rule else None
+    return ("destroy", reason) if reason else None
 
 
 def evaluate(command: str, mode: str = "default", allow: str = "", cwd: str = ".") -> tuple[str, str]:
@@ -306,20 +332,26 @@ def evaluate(command: str, mode: str = "default", allow: str = "", cwd: str = ".
     if mode == "off" or not command.strip():
         return "ok", ""
     try:
-        commands = split_commands(command)
+        commands = split_with_env(command)
     except ParseError:
-        if re.search(r"\bgit\b", command):
+        if re.search(r"\bgit\b|\.git/hooks|\.husky|no-verify|hookspath|gpgsign", command, re.I):
             return "deny", ("git-safety could not parse this command (unbalanced quotes?). "
                             "Rewrite it as plain separate commands.")
         return "ok", ""
-    for argv in commands:
-        if not argv or os.path.basename(argv[0]) != "git":
+    for env, argv in commands:
+        if not argv:
             continue
-        reason = check_git(argv, mode, cwd)
-        if not reason:
+        if os.path.basename(argv[0]) != "git":
+            reason = rules_extra.bypass_file(argv)
+            if reason:
+                return "deny", f"git-safety blocked `{shlex.join(argv)}`: {reason} {rules_extra.BYPASS_TAIL}"
             continue
+        found = check_git(argv, mode, cwd, env)
+        if not found:
+            continue
+        group, reason = found
         shown = shlex.join(argv)
-        if allow:
+        if allow and group != "bypass":
             try:
                 if re.search(allow, shown):
                     return "allow-listed", f"git-safety: `{shown}` allowed by GIT_SAFETY_ALLOW."

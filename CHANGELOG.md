@@ -4,6 +4,11 @@ One entry per release, per plugin. Newest first. Format: [Keep a Changelog](http
 
 ## dev
 
+### 0.11.0 (2026-12-21)
+- `git-safety` blocks skipping the repo's hooks or commit signing: `--no-verify`, `commit -n` (also inside `-anm`), `core.hooksPath`, `HUSKY=0`, `SKIP=...` and the other hook-manager switches, removing or un-executing files in `.git/hooks` or `.husky`, `--no-gpg-sign`, and turning off `commit.gpgsign` or `tag.gpgSign`. `GIT_SAFETY_ALLOW` cannot let these through. Commit-message text is not checked.
+- `git-safety` blocks git settings that run another program (`GIT_SSH_COMMAND`, `core.sshCommand`, `core.pager`, `core.editor`, `sequence.editor`, `core.fsmonitor`, `diff.external`, a `!` credential helper, filter drivers and others) unless the value is a common safe one, such as `ssh -i key`, `less` or `GIT_EDITOR=true`.
+- The shell parser keeps the `VAR=value` settings in front of each command, from `env`, and from an earlier `export` in the same command line.
+
 ### 0.10.0 (2026-12-21)
 - `create-pr` links the work it delivers. It finds the brief, work order or blueprint (`brief=<path or #issue>`, or a file under `docs/briefs/`, `docs/work-orders/` or `docs/blueprints/` that the diff touches or the branch name matches). It takes "Why" from the brief's goal, links it under Links, and adds an Acceptance tests table. A test counts as covering an acceptance test only if it ran in the checks step; the rest are listed as not covered, with the reason. Its report suggests `review-pr` with `brief=`, so the brief lens runs.
 - `blueprint` uses the new names of the skills around it: it reads a brief or work order (`docs/briefs/`, `docs/work-orders/`), hands large work to `work-orders` (with `brief` first when there is none), and its template's `Spec:` line is now `Brief:`.
