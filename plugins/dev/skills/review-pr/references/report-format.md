@@ -14,6 +14,9 @@ One JSON object per finding, in a fenced `json` block holding a list:
  "fix": "one concrete change"}
 ```
 
+- The repo-rules lens adds `"rule_source"` and `"kind": "hard" | "judgement"`; the brief lens adds
+  `"requirement"` (the brief's line, quoted, with file and line) and returns its acceptance map
+  as a second `json` block.
 - `confidence` 0-100. The lens leaves out anything below 70 and marks 70-79 as `check`.
 - `evidence` quotes the code; a paraphrase does not count.
 - A lens with nothing to report returns `[]` and one line on what it looked at.
@@ -29,11 +32,15 @@ Lenses run: bugs, tests, blast-radius   Skipped: types (no type changes), ...
 
 ### Critical
 1. **<title>** · `file:line` · found by bugs, tests
-   <quoted evidence>
+   <quoted evidence>   (repo-rules: the rule and where it is written · brief: the requirement)
    Why: ...   Repro: ...   Fix: ...
 
 ### Important
 ### Check            (plausible, needs a human look; unverified bug claims go last)
+
+### Brief: <path or #issue>   (or "No brief found.")
+| Id | Requirement | Code | Test | Status |       (proven / untested / missing)
+Unrequested: <behaviour> (<lines> lines) · Open questions decided in the diff: ...
 
 ### Blast radius
 | Changed symbol | Callers | Test references | Risk |

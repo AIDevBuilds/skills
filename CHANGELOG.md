@@ -4,6 +4,13 @@ One entry per release, per plugin. Newest first. Format: [Keep a Changelog](http
 
 ## dev
 
+### 0.9.0 (2026-12-21)
+- `review-pr` gets two new lenses:
+  - **repo-rules**: checks the diff against the repo's own written rules (CLAUDE.md and AGENTS.md on the path to each changed file, CONTRIBUTING, style guides, decision records, review precedents). Each finding names where the rule is written and is marked hard (a written rule) or judgement (a small built-in baseline, never above `check`). Anything a configured linter or formatter already enforces is skipped.
+  - **brief**: runs when the review finds a brief, work order, blueprint or closing issue (or `brief=<path or #issue>`). It maps each acceptance test to its code and test (proven, untested, missing). It reports missing or wrong requirements, unrequested behaviour, out-of-scope work, open questions the diff settled silently, blueprint drift, and a goal no user-facing code reaches. Each finding quotes the requirement line.
+- The report gains a Brief section with the acceptance map.
+- The bugs lens no longer checks repo rules (the new lens owns them). The "taste" exclusion no longer drops a finding that cites a written rule.
+
 ### 0.8.1 (2026-12-21)
 - Renamed the `git-guardrails` hook to `git-safety`, with its folder, files and messages. Nothing to do after updating: the plugin wires the hook itself.
 - Settings renamed to `GIT_SAFETY_MODE` and `GIT_SAFETY_ALLOW`. The old `GIT_GUARDRAILS_MODE` and `GIT_GUARDRAILS_ALLOW` still work when the new name is not set, and will be dropped in a later release.

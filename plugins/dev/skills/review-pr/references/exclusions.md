@@ -13,7 +13,8 @@ Count each by its reason in the report's "Filtered out" line.
    nothing, or asserts the bug).
 5. **Attacker already inside.** Issues that need someone who can already write to the repo, its
    config or its deploy pipeline.
-6. **Taste presented as risk.** Naming, layout or "could be cleaner" with no behaviour change.
+6. **Taste presented as risk.** Naming, layout or "could be cleaner" with no behaviour change,
+   unless the repo-rules lens cites a written rule or a baseline id for it.
 7. **Settled by a precedent.** The repo's `.claude/review-precedents.md` says this pattern is the
    house way.
 
