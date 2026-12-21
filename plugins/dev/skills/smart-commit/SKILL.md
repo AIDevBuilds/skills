@@ -1,113 +1,81 @@
 ---
 name: smart-commit
-description: "Use this for every git commit the user asks for (\"commit my changes\", \"commit this\", \"make a commit\"), instead of running git commit directly. Reads the staged or chosen changes, writes a Conventional Commits message, and commits only after the user approves. Never bypasses hooks or amends."
+description: Use for every git commit the user asks for ("commit this", "commit my changes", "write a commit message") instead of running git commit directly. Scans staged files for secrets, writes a Conventional Commits message in the repo's style, commits after a yes. Never bypasses hooks or amends.
 ---
 
-# Smart Commit Skill
+# Commit with a checked message
 
-## Trigger
-`/smart-commit`
+A commit is permanent history that others read without you there to explain it. This skill
+makes sure only the chosen files go in, nothing secret goes with them, and the message says
+what changed and why in the form the repo expects. Nothing is committed without a yes.
 
-## Description
-Inspects the current git state, analyzes staged (or unstaged) changes, generates a Conventional Commits message, and commits only after the user explicitly approves. Never commits silently.
+Script: `python3 <this skill>/scripts/scan_staged.py` (flags staged files; never prints values).
+Message rules: [references/message-rules.md](references/message-rules.md).
 
-## Instructions
+## Steps
 
-You are acting as a careful git collaborator. Follow every step in order; do not skip ahead.
+### 1. Check the state
+Run `git status --short --branch`. Stop and say why if a rebase, merge, cherry-pick or revert
+is in progress (`git rev-parse --git-path` for `rebase-merge`, `rebase-apply`, `MERGE_HEAD`,
+`CHERRY_PICK_HEAD`, `REVERT_HEAD`). If on the default branch, mention it once; a local commit
+there is the user's call.
+Done when: nothing is in progress and the staged and unstaged files are known.
 
-### Step 1 — Inspect git state
+### 2. Settle what goes in
+- Something staged: use exactly that. Mention unstaged changes, but do not add them.
+- Nothing staged: list the changed files and ask which to stage: names, `all`, or `none`.
+  Stage only what was named (`git add -- <files>`); `all` is the only case for `git add -A`.
+Done when: the staged set is the one the user chose, and is not empty.
 
-Run both commands in parallel:
+### 3. Scan the staged files
+Run `scan_staged.py`. It reports file, line and kind (credential file name, key-shaped string,
+file over 1 MB, binary, generated folder), never the matched text.
+- Nothing flagged: go on.
+- Flagged: stop, show the list, and ask: unstage those files (`git restore --staged -- <file>`),
+  keep them (the user says each is safe), or cancel. Never open a flagged credential file.
+Done when: every flagged file is unstaged or cleared by the user by name.
 
-```bash
-git status --short
-git diff --staged
-```
+### 4. Learn the repo's style
+- Rules: `commitlint.config.*`, `.commitlintrc*`, `CONTRIBUTING.md`, and the commit rules in
+  `CLAUDE.md` or `AGENTS.md` (types allowed, scope names, subject case, required or forbidden
+  trailers).
+- Habits: `git log --format=%s -15` for scope names, casing and whether bodies are used.
+Repo rules win over [message-rules.md](references/message-rules.md) where they differ.
+Done when: the type list, scope convention and trailer rule for this repo are known.
 
-### Step 2 — Handle the staged/unstaged split
+### 5. Check whether it is one change
+Group the staged files by purpose. If they hold two or more unrelated changes (a refactor in
+one module and a new feature in another; a dependency bump next to a bug fix), propose a split:
+each group's files and a one-line subject. On yes:
+1. `git restore --staged -- .`, then `git add -- <group 1 files>`.
+2. Run steps 6-8 for group 1, then stage group 2 and repeat.
+Whole files only. If one file holds both changes, say so and commit it once.
+Done when: the user chose one commit or a split.
 
-**Case A — staged changes exist** (`git diff --staged` produced output):
-Proceed directly to Step 3 using the staged diff.
+### 6. Draft the message
+Follow [message-rules.md](references/message-rules.md) and step 4: one type, optional scope,
+imperative subject of 72 characters or fewer, a body only when the change needs a why.
+Footers: `BREAKING CHANGE:` when a public name, route, flag or format is removed or renamed;
+`Refs #<n>` when the branch name or conversation names an issue. No trailer unless the repo
+requires one or the user asks.
+Done when: a message exists that fits the repo's rules.
 
-**Case B — nothing is staged** (staged diff is empty):
-Run:
-```bash
-git diff
-```
-Then show the user a compact summary of the changed files (from `git status --short`) and ask:
+### 7. Preview
+Show the staged files (`git diff --cached --stat`) and the message in a code block. Ask: `yes`
+to commit, `edit`, or `no`. On `edit`, change only what was asked and show it again.
+Done when: the user said `yes` or `no`.
 
-> "Nothing is staged yet. Here are the modified files:
->
-> [list files]
->
-> Which files should I stage? (reply with filenames, `all`, or `none` to cancel)"
+### 8. Commit
+Write the message to a temporary file outside the repo and run `git commit -F <file>`.
+- **Hook fails:** show its output. Propose the fix; apply it only on a yes, stage the same
+  files again, and run a new `git commit` (never `--amend`).
+- **Signing fails:** show the error and stop. Never turn signing off.
+Then show `git log -1 --format='%h %s'`, and whether the commit is signed
+(`git cat-file commit HEAD` has a `gpgsig` line).
+Done when: the commit hash is shown, or the failure is reported.
 
-Wait for the user's reply.
-- If `none` or cancel: stop and tell the user no commit was made.
-- If `all`: run `git add -A` then re-run `git diff --staged` to get the full diff.
-- If specific files: run `git add <files>` then re-run `git diff --staged`.
-
-Do not proceed to Step 3 until you have a non-empty staged diff.
-
-### Step 3 — Analyse the changes
-
-Read the staged diff carefully. Determine:
-
-1. **Type** — pick exactly one:
-   - `feat` — new capability or user-visible behaviour added
-   - `fix` — corrects a defect or unintended behaviour
-   - `refactor` — restructures code without changing external behaviour
-   - `docs` — documentation only (comments, README, CLAUDE.md, etc.)
-   - `test` — adds or updates tests with no production code change
-   - `chore` — tooling, config, dependency bumps, build scripts, CI
-
-2. **Scope** (optional) — the logical area affected (e.g. `auth`, `navbar`, `api`, `i18n`). Omit if changes span many unrelated areas.
-
-3. **Subject line** — ≤72 characters, imperative mood, no trailing period.
-   Format: `type(scope): subject` or `type: subject` if no scope.
-
-4. **Body bullets** — 2–5 concise bullet points that explain:
-   - *What* changed at a logical level (not a line-by-line recitation of the diff)
-   - *Why* the change was made (motivation, bug being fixed, feature being added)
-   - Any notable side-effects, constraints, or follow-up items
-
-   Each bullet starts with `- `.
-
-### Step 4 — Present the commit message for approval
-
-Show the proposed message in a code block, then ask:
-
-> "Does this commit message look good? Reply `yes` to commit, `edit` to change it, or `no` to cancel."
-
-**If the user says `edit`:**
-Ask what they'd like to change and regenerate the message. Re-present for approval. Repeat until they say `yes` or `no`.
-
-**If the user says `no` or cancel:**
-Do not commit. Tell the user no commit was made and the staged files remain staged.
-
-### Step 5 — Commit
-
-Only when the user explicitly approves (`yes` or equivalent affirmative), run:
-
-```bash
-git commit -m "$(cat <<'EOF'
-<subject line>
-
-<bullet body>
-EOF
-)"
-```
-
-After the commit completes, show the output of `git log --oneline -1` so the user can confirm the commit landed.
-
----
-
-## Constraints
-
-- Never run `git commit` before receiving explicit approval in Step 4.
-- Never use `git add -A` or `git add .` unless the user said `all` in Step 2B.
-- Never use `--no-verify` or any flag that bypasses hooks.
-- Never amend an existing commit — always create a new one.
-- If `git status` shows the repo is in a rebase, merge, or cherry-pick state, stop and warn the user instead of proceeding.
-- Keep the subject line ≤72 characters. If it would be longer, shorten it — do not break this rule.
-- Do not add `Co-Authored-By` or any trailer unless the user requests it.
+## Never
+- Commit before the `yes` in step 7, or stage files the user did not choose.
+- Use `--no-verify`, `-n`, `--no-gpg-sign`, `-c commit.gpgsign=false` or `--amend`.
+- Print or quote the contents of a flagged file.
+- Push. Committing is local; pushing is a separate request.
