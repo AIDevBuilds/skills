@@ -1,7 +1,8 @@
 # skills.aidevbuilds.com
 
 The docs site for the plugins in this repo, built with [Starlight](https://starlight.astro.build).
-Not deployed yet: run it locally.
+Published to GitHub Pages by `.github/workflows/pages.yml` on every merge to main that changes
+the site, a plugin or the changelog. To preview a change locally:
 
 ```bash
 cd site
