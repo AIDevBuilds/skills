@@ -4,6 +4,9 @@ One entry per release, per plugin. Newest first. Format: [Keep a Changelog](http
 
 ## dev
 
+### 0.13.0 (2026-12-21)
+- New skill `work-orders` (`/work-orders`). Splits a brief, blueprint or plan into small vertical work orders in `docs/work-orders/<feature>/NN-<slug>.md`, each with `depends_on`, planned `files`, a `verify` command and the brief's acceptance tests it owns. `scripts/order_graph.py` checks the split before you see it (every acceptance test owned by exactly one order, no unknown or circular dependencies, no two unordered orders editing the same files), writes an `index.md` with a Mermaid graph, and prints what can start now, what can run at the same time and the longest chain. Wide refactors follow an expand, migrate, contract sequence. GitHub issues only when asked: own repo only, public repos flagged, a content check first, native "blocked by" links and sub-issues of a parent brief issue.
+
 ### 0.12.0 (2026-12-21)
 - New skill `brief` (`/brief`). Turns the current conversation into a short brief: goal, problem, up to 10 stories, decisions, test seams agreed with you, 3 to 10 numbered Given/When/Then acceptance tests, out of scope and open questions. Saved to `docs/briefs/<slug>.md` by default, or published as a GitHub issue on your own repo when you ask for one. It does not interview you: anything the conversation did not settle is marked `[OPEN: ...]` with who must answer, never filled in. A brief that is too big (more than 10 stories, 8 acceptance tests or 3 seams) is pointed at `work-orders` instead of growing. `blueprint`, `create-pr` and `review-pr` read it.
 

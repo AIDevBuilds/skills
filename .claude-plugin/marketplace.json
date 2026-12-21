@@ -10,8 +10,8 @@
     {
       "name": "dev",
       "source": "./plugins/dev",
-      "description": "Open a pull request, cut a release, write a commit message, review a PR, write a brief of what was agreed, agree the shape of a change before coding it, and stop destructive git commands. Every write waits for your approval.",
-      "version": "0.12.0",
+      "description": "Open a pull request, cut a release, write a commit message, review a PR, write a brief of what was agreed, split it into work orders, agree the shape of a change before coding it, and stop destructive git commands. Every write waits for your approval.",
+      "version": "0.13.0",
       "category": "development"
     },
     {
