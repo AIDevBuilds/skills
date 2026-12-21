@@ -1,4 +1,4 @@
-# git-guardrails
+# git-safety
 
 A `PreToolUse` hook for Bash. It stops git commands that destroy work or rewrite shared history
 before they run, and tells Claude why and what to do instead. Everything else passes untouched.
@@ -36,7 +36,7 @@ place to stop that. A command it cannot parse (unbalanced quotes) is blocked onl
 `git`.
 
 ## Strict mode
-`GIT_GUARDRAILS_MODE=strict` is for agents that run without you watching. It also blocks
+`GIT_SAFETY_MODE=strict` is for agents that run without you watching. It also blocks
 `commit`, `push`, `rebase`, `cherry-pick`, `revert`, `am`, and `merge` or `pull` while on the
 default branch (found from `origin/HEAD`, then `main` or `master`). Claude leaves the change in the
 working tree and reports it; you commit.
@@ -46,10 +46,14 @@ Set these in the environment Claude Code runs in, or in `env` in `.claude/settin
 
 | Variable | Effect |
 |---|---|
-| `GIT_GUARDRAILS_MODE=default` | The table above (the default) |
-| `GIT_GUARDRAILS_MODE=strict` | Adds the strict list |
-| `GIT_GUARDRAILS_MODE=off` | Turns the hook off |
-| `GIT_GUARDRAILS_ALLOW="<regex>"` | A blocked git command that this matches runs anyway, and you see a note saying so. Example: `"push --force-with-lease origin feature/"` |
+| `GIT_SAFETY_MODE=default` | The table above (the default) |
+| `GIT_SAFETY_MODE=strict` | Adds the strict list |
+| `GIT_SAFETY_MODE=off` | Turns the hook off |
+| `GIT_SAFETY_ALLOW="<regex>"` | A blocked git command that this matches runs anyway, and you see a note saying so. Example: `"push --force-with-lease origin feature/"` |
+
+Before 0.8.1 this hook was called `git-guardrails` and the settings were `GIT_GUARDRAILS_MODE` and
+`GIT_GUARDRAILS_ALLOW`. The old names still work when the new one is not set, and will be dropped
+in a later release.
 
 ## What it cannot see
 A hook sees only the command text. It cannot stop a script file, a Makefile target or a git alias
@@ -60,5 +64,5 @@ It also runs on `PreSkillShellCommand` (commands a skill runs while it loads) fr
 2.1.332; older versions skip that entry.
 
 ## Tests
-`python3 -m unittest test_git_guardrails.py`: 119 commands that must be blocked or allowed, plus
-strict mode, the allowlist and the hook's input and output.
+`python3 -m unittest test_git_safety.py`: 119 commands that must be blocked or allowed, plus
+strict mode, the allowlist, the old setting names and the hook's input and output.

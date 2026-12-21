@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""git-guardrails: a PreToolUse hook that stops destructive git commands.
+"""git-safety: a PreToolUse hook that stops destructive git commands.
 
 Reads the hook payload on stdin, splits the shell command into the simple commands it
 would run (see shellparse.py), and checks every `git` call against the rules below.
@@ -7,11 +7,13 @@ On a match it prints a deny decision whose reason names a safer way; otherwise i
 prints nothing. Always exits 0.
 
 Settings (environment of the Claude Code process, or `env` in settings.json):
-  GIT_GUARDRAILS_MODE   default | strict | off
+  GIT_SAFETY_MODE   default | strict | off
                         strict also blocks commit, push, rebase, cherry-pick, revert,
                         am, and merge into the default branch (for unattended agents).
-  GIT_GUARDRAILS_ALLOW  a regex; a git command it matches (searched in the command as
+  GIT_SAFETY_ALLOW  a regex; a git command it matches (searched in the command as
                         written from `git` on) is let through, with a note to the user.
+  The old names GIT_GUARDRAILS_MODE and GIT_GUARDRAILS_ALLOW (before 0.8.1) still work
+  when the new one is not set; they will be dropped in a later release.
 """
 
 from __future__ import annotations
@@ -248,7 +250,7 @@ RULES = {
 # ---------------------------------------------------------------- strict mode
 
 STRICT_ALWAYS = {"commit", "push", "rebase", "cherry-pick", "revert", "am"}
-STRICT_REASON = ("strict mode is on (GIT_GUARDRAILS_MODE=strict): agents leave commits, pushes and "
+STRICT_REASON = ("strict mode is on (GIT_SAFETY_MODE=strict): agents leave commits, pushes and "
                  "history changes to the user. Leave the change in the working tree and report it.")
 
 
@@ -307,7 +309,7 @@ def evaluate(command: str, mode: str = "default", allow: str = "", cwd: str = ".
         commands = split_commands(command)
     except ParseError:
         if re.search(r"\bgit\b", command):
-            return "deny", ("git-guardrails could not parse this command (unbalanced quotes?). "
+            return "deny", ("git-safety could not parse this command (unbalanced quotes?). "
                             "Rewrite it as plain separate commands.")
         return "ok", ""
     for argv in commands:
@@ -320,11 +322,19 @@ def evaluate(command: str, mode: str = "default", allow: str = "", cwd: str = ".
         if allow:
             try:
                 if re.search(allow, shown):
-                    return "allow-listed", f"git-guardrails: `{shown}` allowed by GIT_GUARDRAILS_ALLOW."
+                    return "allow-listed", f"git-safety: `{shown}` allowed by GIT_SAFETY_ALLOW."
             except re.error:
                 pass
-        return "deny", f"git-guardrails blocked `{shown}`: {reason}"
+        return "deny", f"git-safety blocked `{shown}`: {reason}"
     return "ok", ""
+
+
+def setting(name: str, default: str) -> str:
+    """GIT_SAFETY_<name>, falling back to the pre-0.8.1 name GIT_GUARDRAILS_<name>."""
+    value = os.environ.get(f"GIT_SAFETY_{name}")
+    if value is None:
+        value = os.environ.get(f"GIT_GUARDRAILS_{name}", default)
+    return value
 
 
 def main() -> int:
@@ -338,13 +348,13 @@ def main() -> int:
     command = tool_input.get("command") if isinstance(tool_input, dict) else None
     if not isinstance(command, str):
         return 0
-    mode = os.environ.get("GIT_GUARDRAILS_MODE", "default").strip().lower() or "default"
-    allow = os.environ.get("GIT_GUARDRAILS_ALLOW", "")
+    mode = setting("MODE", "default").strip().lower() or "default"
+    allow = setting("ALLOW", "")
     cwd = payload.get("cwd") or os.getcwd()
     try:
         verdict, text = evaluate(command, mode, allow, cwd)
     except Exception as exc:  # a bug here must not stop all work: let it through, say why
-        print(f"git-guardrails: internal error, command not checked: {exc}", file=sys.stderr)
+        print(f"git-safety: internal error, command not checked: {exc}", file=sys.stderr)
         return 0
     event = payload.get("hook_event_name") or "PreToolUse"
     if verdict == "deny":

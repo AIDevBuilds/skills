@@ -1,4 +1,4 @@
-"""Tests for git-guardrails. Run: python3 -m unittest test_git_guardrails.py (from this folder)."""
+"""Tests for git-safety. Run: python3 -m unittest test_git_safety.py (from this folder)."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from git_guardrails import evaluate  # noqa: E402
+from git_safety import evaluate  # noqa: E402
 
 BLOCK = [
     # force and destructive pushes
@@ -155,7 +155,7 @@ class TableTests(unittest.TestCase):
             with self.subTest(cmd=cmd):
                 verdict, reason = evaluate(cmd)
                 self.assertEqual(verdict, "deny", cmd)
-                self.assertIn("git-guardrails blocked", reason)
+                self.assertIn("git-safety blocked", reason)
 
     def test_allows(self):
         for cmd in ALLOW:
@@ -178,7 +178,7 @@ class SettingsTests(unittest.TestCase):
     def test_allowlist(self):
         verdict, note = evaluate("git push --force-with-lease origin feature", allow=r"--force-with-lease origin feature$")
         self.assertEqual(verdict, "allow-listed")
-        self.assertIn("GIT_GUARDRAILS_ALLOW", note)
+        self.assertIn("GIT_SAFETY_ALLOW", note)
 
     def test_allowlist_does_not_leak(self):
         self.assertEqual(evaluate("git push -f origin main", allow=r"feature")[0], "deny")
@@ -239,9 +239,9 @@ class StrictTests(unittest.TestCase):
 
 class HookTests(unittest.TestCase):
     def run_hook(self, payload, **env):
-        full_env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_GUARDRAILS_")}
+        full_env = {k: v for k, v in os.environ.items() if not k.startswith(("GIT_SAFETY_", "GIT_GUARDRAILS_"))}
         full_env.update(env)
-        return subprocess.run([sys.executable, str(HERE / "git_guardrails.py")],
+        return subprocess.run([sys.executable, str(HERE / "git_safety.py")],
                               input=payload if isinstance(payload, str) else json.dumps(payload),
                               capture_output=True, text=True, env=full_env)
 
@@ -264,12 +264,23 @@ class HookTests(unittest.TestCase):
         self.assertEqual((out.returncode, out.stdout), (0, ""))
 
     def test_allowlisted_shows_a_note(self):
-        out = self.run_hook({"tool_input": {"command": "git reset --hard"}}, GIT_GUARDRAILS_ALLOW="reset --hard$")
-        self.assertIn("GIT_GUARDRAILS_ALLOW", json.loads(out.stdout)["systemMessage"])
+        out = self.run_hook({"tool_input": {"command": "git reset --hard"}}, GIT_SAFETY_ALLOW="reset --hard$")
+        self.assertIn("GIT_SAFETY_ALLOW", json.loads(out.stdout)["systemMessage"])
 
     def test_mode_from_env(self):
+        out = self.run_hook({"tool_input": {"command": "git reset --hard"}}, GIT_SAFETY_MODE="off")
+        self.assertEqual(out.stdout, "")
+
+    def test_old_setting_names_still_work(self):
         out = self.run_hook({"tool_input": {"command": "git reset --hard"}}, GIT_GUARDRAILS_MODE="off")
         self.assertEqual(out.stdout, "")
+        out = self.run_hook({"tool_input": {"command": "git reset --hard"}}, GIT_GUARDRAILS_ALLOW="reset --hard$")
+        self.assertIn("systemMessage", json.loads(out.stdout))
+
+    def test_new_setting_name_wins(self):
+        out = self.run_hook({"tool_input": {"command": "git reset --hard"}},
+                            GIT_SAFETY_MODE="default", GIT_GUARDRAILS_MODE="off")
+        self.assertEqual(json.loads(out.stdout)["hookSpecificOutput"]["permissionDecision"], "deny")
 
     def test_bad_payloads_are_ignored(self):
         for payload in ["not json", "[]", json.dumps({"tool_input": "x"}), json.dumps({})]:
