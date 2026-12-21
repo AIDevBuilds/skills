@@ -29,3 +29,7 @@ before they run, with the safer way named.
 
 Set `GIT_SAFETY_MODE=strict`. The agent then cannot commit, push or rebase at all: it leaves the
 change in the working tree and reports, and a person commits.
+
+## New skills by email
+
+New skills and hooks are announced in the [AIDevBuilds newsletter](https://newsletter.aidevbuilds.com).
