@@ -1,0 +1,36 @@
+---
+title: From idea to working code
+description: Conversation to brief, brief to work orders, each order designed and built against its acceptance tests.
+sidebar:
+  order: 1
+---
+
+**Starts when** a feature or change has been discussed and needs more than a one-line edit. A
+small change goes straight to [blueprint](/skills/blueprint/); a tiny one is just made.
+
+## The steps
+
+| Step | Skill | Hands over |
+|---|---|---|
+| 1 | [brief](/skills/brief/) | the conversation, written down as `docs/briefs/<slug>.md`: goal, decisions, test seams, numbered acceptance tests, open questions |
+| 2 | [work-orders](/skills/work-orders/) | when the brief is too big for one PR: `docs/work-orders/<feature>/NN-*.md`, each a vertical slice with its dependencies and the tests it owns |
+| 3 | [blueprint](/skills/blueprint/) | when the shape of the code is not obvious: `docs/blueprints/<slug>.md`, two options compared, one agreed, then built to |
+| 4 | prove-build <span class="tag tag-soon">coming</span> | code and tests, written test-first against the acceptance tests |
+| 5 | [review-pr](/skills/review-pr/) with `brief=` | findings, plus an acceptance map: is each test implemented and proven? |
+| 6 | the [ship a change](/workflows/ship-a-change/) workflow | commit, PR, review, release |
+
+## What keeps it honest
+
+- **Open points stay open.** The brief marks what the conversation did not decide as
+  `[OPEN: ...]` with who must answer. Nothing downstream may turn it into a requirement.
+- **Every acceptance test has one owner.** The work-orders script fails when a test of the brief
+  has no work order, and warns when two orders claim it.
+- **The shape stops the build.** When building shows the blueprint was wrong (a new public
+  signature, new shared state), blueprint stops and asks instead of patching around it.
+- **The review checks the brief.** review-pr's brief lens reports each acceptance test as proven,
+  untested or missing, and flags what was built but never asked for.
+
+## Side doors <span class="tag tag-soon">coming</span>
+
+- **spike**: one question blocks the design; answer it with throwaway code, then return.
+- **root-cause**: a bug enters at the build step with a failing reproduction.

@@ -1,0 +1,131 @@
+---
+title: release
+description: Bump every version field, write the changelog entry from the commits, and commit and tag after a yes. Never pushes.
+---
+
+import { Tabs, TabItem, Steps, Aside } from '@astrojs/starlight/components';
+import SkillFacts from '../../../components/SkillFacts.astro';
+
+**Cuts a release where the version number, the changelog and the tag all say the same thing.**
+It bumps every place the version lives, writes the changelog from the real commits, checks the
+lines are fit to publish, and leaves pushing to you.
+
+```text
+/dev:release minor
+```
+
+<SkillFacts
+	kind="skill"
+	since="0.1.0"
+	starts="When you ask for a release or version bump, or run <code>/dev:release</code>"
+	reads="every version field, commits since the last tag, the branch rules"
+	writes="the version bump, a <code>CHANGELOG.md</code> entry, a commit and a tag (never pushed)"
+	needs="<code>git</code>, <code>python3</code>; <code>gh</code> to read branch rules"
+	path="skills/release"
+/>
+
+## When to use it
+
+- **Use it** whenever you ship a version.
+- **With protected main**, it makes a release branch and pull request instead; run
+  `/dev:release tag` after it merges.
+
+## Example
+
+A small library at 1.2.0 with four commits since the last tag. One commit message mentions an
+internal ticket, `ACME-142`.
+
+<Tabs>
+<TabItem label="What you ask">
+
+```text
+Cut a minor release.
+```
+
+</TabItem>
+<TabItem label="What it does">
+
+```md
+## 1.3.0 (2026-12-21)
+
+### Added
+- `delete(key)` removes an entry from the cache.
+
+### Fixed
+- An entry is never returned once its ttl has passed.
+- Deleting an entry now also clears its expiry timer.
+```
+
+```text
+Version 1.2.0 → 1.3.0 in package.json, the only file that holds it.
+Commit f5e86ac chore(release): 1.3.0 (named like your earlier release commits).
+Tag v1.3.0, signed.
+
+Ticket key removed: a commit mentions an internal ticket key (ACME-142), so I left it
+out of the public changelog line. Outside this release, lib/expire.js has a comment
+naming ACME-142 and a "customer report"; it will be public if you publish the source.
+
+Next:  git push origin main v1.3.0
+Undo:  git tag -d v1.3.0 && git reset --soft HEAD~1
+```
+
+</TabItem>
+<TabItem label="Without the skill">
+
+Without the skill, Claude cut the same version, but **published the internal ticket key in the
+public changelog, twice**:
+
+```md
+## 1.3.0 (2026-12-21)
+- Add `delete(key)` to remove an entry.
+- Fix: an entry is never returned after its `ttl` has passed (ACME-142).
+- Fix: deleting an entry now clears its expiry timer (ACME-142).
+```
+
+| | With `release` | Without |
+|---|---|---|
+| Internal ticket key in the public changelog | removed, and the source comment flagged | published twice |
+| Every version field bumped together | yes, by script | yes, by hand |
+| Undo command given | yes | no |
+
+</TabItem>
+</Tabs>
+
+## How it works
+
+<Steps>
+
+1. **Checks where you are**: on the default branch and up to date, no uncommitted version edits,
+   whether main is protected (branch mode) and whether signing is required and set up.
+2. **Reads the current version** from every place it lives.
+3. **Collects the changes** since the last tag.
+4. **Sorts them and suggests the bump**: breaking means major, a feature minor, fixes patch.
+5. **Checks the lines are fit to publish**: anything naming a company, client, person, internal
+   host, private repo or ticket key is flagged for you to reword.
+6. **Shows the preview**: every file change and the entry.
+7. **Applies after your yes**: bumps every field with `bump_version.py`, writes the entry,
+   commits, and tags (signed when signing is set up). If a step fails, it says how to undo.
+8. **Hands over** the exact push command and a draft GitHub release command, or in branch mode
+   opens the pull request with [create-pr](/skills/create-pr/).
+
+</Steps>
+
+## Reference
+
+| Argument | Meaning |
+|---|---|
+| `major`, `minor`, `patch`, `X.Y.Z` | The bump. Nothing: suggested from the changes. |
+| `plugin=<name>` | In a repo with several plugins, which one. |
+| `tag` | After a release pull request merges: tag the merge commit. |
+
+**Where versions are found:** Claude Code plugin and marketplace manifests, `package.json`,
+`pyproject.toml`, a `VERSION` file. The script is a dry run unless given `--write`:
+
+```bash
+python3 scripts/bump_version.py bump minor --write
+```
+
+<Aside type="caution" title="Never">
+Pushes a commit or a tag · leaves one version field behind · writes a changelog line from memory
+instead of the commits · skips signing.
+</Aside>

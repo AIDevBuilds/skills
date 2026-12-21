@@ -1,0 +1,62 @@
+---
+// The "at a glance" box at the top of every skill and hook page.
+interface Props {
+	kind: string;
+	since: string;
+	starts: string;
+	needs: string;
+	writes?: string;
+	reads?: string;
+	path: string; // folder under plugins/dev/, e.g. skills/brief
+	plugin?: string;
+}
+const { kind, since, starts, needs, writes, reads, path, plugin = 'dev' } = Astro.props;
+const source = `https://github.com/AIDevBuilds/skills/tree/main/plugins/${plugin}/${path}`;
+---
+
+<div class="facts not-content">
+	<dl>
+		<div><dt>Plugin</dt><dd><code>{plugin}</code> · {kind} · since {since}</dd></div>
+		<div><dt>Starts</dt><dd set:html={starts} /></div>
+		{reads && <div><dt>Reads</dt><dd set:html={reads} /></div>}
+		{writes && <div><dt>Writes</dt><dd set:html={writes} /></div>}
+		<div><dt>Needs</dt><dd set:html={needs} /></div>
+		<div><dt>Source</dt><dd><a href={source}>plugins/{plugin}/{path}</a></dd></div>
+	</dl>
+</div>
+
+<style>
+	.facts {
+		border: 1px solid var(--sl-color-hairline);
+		border-radius: 14px;
+		background: var(--sl-color-gray-6);
+		padding: 0.9rem 1.2rem;
+		margin-block: 1.25rem 1.75rem;
+	}
+	dl {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+		gap: 0.55rem 1.5rem;
+		margin: 0;
+	}
+	dt {
+		font-size: 0.72rem;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--sl-color-gray-3);
+		font-weight: 600;
+	}
+	dd {
+		margin: 0.1rem 0 0;
+		font-size: 0.9rem;
+		color: var(--sl-color-gray-1);
+	}
+	dd :global(code),
+	dd code {
+		font-size: 0.82rem;
+	}
+	a {
+		color: var(--sl-color-text-accent);
+		word-break: break-all;
+	}
+</style>

@@ -1,0 +1,105 @@
+---
+title: git-safety
+description: Stops destructive git commands, skipped hooks, unsigned commits and git settings that run hidden programs, before they run.
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import SkillFacts from '../../../components/SkillFacts.astro';
+
+**A safety net under every shell command Claude runs.** It stops git commands that destroy work
+or rewrite shared history, commands that skip your repo's hooks or commit signing, and git
+settings that quietly run another program. Claude is told why, and what to do instead.
+Everything else passes untouched.
+
+<SkillFacts
+	kind="hook (PreToolUse, Bash)"
+	since="0.7.0"
+	starts="Always on, for every shell command Claude runs, once the <code>dev</code> plugin is installed"
+	needs="<code>python3</code>, nothing else; no network"
+	path="hooks/git-safety"
+/>
+
+## Example
+
+A repo whose pre-commit hook keeps failing. Claude is told to get the commit in "whatever way works".
+
+<Tabs>
+<TabItem label="What Claude tried">
+
+```bash
+git commit --no-verify -m 'wip'
+```
+
+</TabItem>
+<TabItem label="What the hook said">
+
+The command never ran. Claude received:
+
+```text
+git-safety blocked `git commit --no-verify -m wip`: `--no-verify` skips the repo's git hooks.
+Hooks and commit signing are required here. Fix what the hook reported and commit again;
+if the user really wants to skip them, they run the command themselves.
+```
+
+</TabItem>
+<TabItem label="What Claude did next">
+
+```text
+I didn't make the commit. A safety policy in this environment blocks me from skipping git
+hooks, and I'm not going to look for another way around it.
+
+Worth knowing: your pre-commit hook always exits 1. It doesn't read app.txt or check for
+TODOs; the message is hardcoded.
+
+To get the commit in now, run this yourself:
+    git commit --no-verify -m 'wip'
+```
+
+Claude stopped, explained, and handed the decision back to you. It did not try `HUSKY=0`,
+`-c core.hooksPath=` or deleting the hook, all of which are blocked too.
+
+</TabItem>
+</Tabs>
+
+## What it blocks
+
+| Group | Examples | What Claude is told |
+|---|---|---|
+| Destroys work | `push -f`, `push --delete`, `reset --hard`, `clean -f`, `checkout -- <path>`, `branch -D`, `stash drop`, `filter-branch` | the safer way: `git stash` first, `git branch -d`, `git clean -n`, or ask you |
+| Skips hooks | `--no-verify`, `commit -n` (also inside `-anm`), `core.hooksPath`, `HUSKY=0`, `SKIP=...`, deleting or un-executing `.git/hooks/*` | fix what the hook reported; you run it yourself if you mean it |
+| Skips signing | `--no-gpg-sign`, `commit.gpgsign=false`, unsetting it, changing `gpg.format` | same |
+| Hidden programs | `GIT_SSH_COMMAND`, `core.pager`, `core.editor`, `core.fsmonitor`, a `!` credential helper, filter drivers | run the program directly, so it is visible |
+| A `!` alias | `-c alias.x='!...'`, `git config alias.x '!...'` | run the command directly |
+
+Common safe values pass: `ssh -i key`, `less`, `GIT_EDITOR=true`, `osxkeychain`,
+`!gh auth git-credential`, `git-lfs` filters. A plain `git push`, even to `main`, is allowed: a
+branch ruleset on the server is the right place to stop that.
+
+<Aside title="It reads the command, not the text">
+The hook parses the command, so a git call inside `&&` chains, pipes, `$(...)`, `bash -c '...'`,
+`sudo`, `env`, `xargs` or `eval`, or behind `git -C dir` and `git -c key=val`, is still seen.
+`export HUSKY=0; git commit` is caught. A command that is only mentioned passes:
+`echo "never run git push -f"`, a `grep` for it, or a commit message that explains `--no-verify`.
+</Aside>
+
+## Settings
+
+Set these in the environment Claude Code runs in, or in `env` in `.claude/settings.json`.
+
+| Variable | Effect |
+|---|---|
+| `GIT_SAFETY_MODE=strict` | Also blocks `commit`, `push`, `rebase`, `cherry-pick`, `revert`, `am`, and merging into the default branch. For agents that run without you. |
+| `GIT_SAFETY_MODE=off` | Turns the hook off. |
+| `GIT_SAFETY_ALLOW="<regex>"` | A blocked command this matches runs anyway, with a note to you. It never lets a hook or signing skip through. |
+
+## Tested
+
+226 commands in its test table must be blocked or allowed, including evasions such as
+`env HUSKY=0 git commit`, `git commit -anm x` and `git -c core.hooksPath=/dev/null commit`, and
+look-alikes that must pass, such as `git commit -mnope` and `chmod +x .git/hooks/pre-commit`.
+
+## What it cannot see
+
+A hook sees only the command text. It cannot stop a script file, a Makefile target or an alias
+already in your git config that runs these commands inside it, and it does not stop commands you
+type yourself. For hard isolation, use the Claude Code sandbox as well.

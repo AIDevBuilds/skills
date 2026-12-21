@@ -1,0 +1,162 @@
+---
+title: brief
+description: Write down what a design conversation agreed, as a short brief with numbered acceptance tests, without guessing what it left open.
+---
+
+import { Tabs, TabItem, Steps, Aside } from '@astrojs/starlight/components';
+import SkillFacts from '../../../components/SkillFacts.astro';
+
+**Turns a design conversation into a short written brief: what to build, why, and how you will
+know it works.** Anything the conversation did not decide is marked as an open question, never
+filled in with a guess.
+
+```text
+/dev:brief
+```
+
+<SkillFacts
+	kind="skill"
+	since="0.12.0"
+	starts="Only when you run <code>/dev:brief</code>"
+	reads="the conversation, <code>CONTEXT.md</code> or a glossary, <code>docs/adr/</code>, existing briefs and blueprints"
+	writes="<code>docs/briefs/&lt;slug&gt;.md</code>, or a GitHub issue when you ask"
+	needs="nothing extra; <code>gh</code> only for the issue option"
+	path="skills/brief"
+/>
+
+## When to use it
+
+- **Use it** after you and Claude have talked a feature through and the decisions are only in the
+  chat. Before anyone builds it.
+- **Skip it** for a change small enough to describe in one sentence. Just make it.
+
+## Example
+
+A short design chat about letting customers pay invoices by card. The repo has an accepted
+decision record that forbids storing card numbers; in the chat, the user agreed to store them
+anyway, and left two points undecided.
+
+<Tabs>
+<TabItem label="What you ask">
+
+```text
+Me:  Customers keep emailing us to pay invoices by card. I want a "Pay now" option.
+Dev: Stripe Checkout or our own card form?
+Me:  Stripe Checkout, we redirect them. Less PCI scope.
+Dev: When Stripe confirms, we mark the invoice paid?
+Me:  Yes, from the webhook, not the redirect back. People close tabs.
+Dev: Should we save the card? We could keep the card number on the customer record.
+Me:  Yeah, saving the card would be great for repeat customers.
+Dev: What does the customer see if the payment fails?
+Me:  Hmm, not sure yet.
+Dev: Email receipt after paying?
+Me:  Maybe, I'll check with finance.
+
+/dev:brief invoice card payment
+```
+
+</TabItem>
+<TabItem label="What it writes">
+
+```md
+---
+id: invoice-card-payment
+status: draft
+seams: [GET /invoices/:id, POST /invoices/:id/checkout, POST /webhooks/stripe]
+acceptance: 6
+links:
+  other: [docs/adr/0003-no-card-data.md]
+---
+# Customers can pay an Invoice by card through Stripe Checkout
+
+## Goal
+A person paying for a Customer can press "Pay now" on an unpaid Invoice, pay its full amount on
+Stripe Checkout, and the Invoice is marked paid when Stripe's webhook confirms it, never from the
+redirect back.
+
+## Open questions
+- [OPEN: Saving the card for automatic charging. The chat proposed keeping the card number on
+  the Customer record, which docs/adr/0003-no-card-data.md forbids. Is it wanted, and if so,
+  using only a Stripe-stored payment method? (product owner)]
+- [OPEN: What does the person paying see when the payment fails? (product owner)]
+- [OPEN: Is an email receipt sent, and by us or by Stripe? (finance)]
+- [OPEN: If two Checkout sessions for one Invoice both complete, what happens? (product, finance)]
+- [OPEN: How are webhooks verified, and repeated deliveries handled? (dev team)]
+
+## Acceptance tests
+- **AT1** (`GET /invoices/:id`): Given an unpaid Invoice, when it is fetched, then it offers "Pay now".
+- **AT2** (`POST /invoices/:id/checkout`): Given an unpaid Invoice, when a payment is started,
+  then a Checkout session is created for the full amount and the payer is redirected to it.
+- **AT3** (`POST /webhooks/stripe`): Given an unpaid Invoice with a Checkout session, when the
+  webhook reports it paid, then fetching the Invoice shows it as paid.
+- **AT4** (`GET /invoices/:id`): Given a payer redirected back but no webhook yet, when the
+  Invoice is fetched, then it is still unpaid.
+- **AT5**, **AT6**: a paid Invoice offers no "Pay now", and a second payment is refused.
+
+## Out of scope
+- Partial payments. A card form of our own. Saved cards (pending the first open question).
+```
+
+</TabItem>
+<TabItem label="Without the skill">
+
+Asked the same thing with no skill, Claude also spotted the decision-record conflict, but then:
+
+- **invented three behaviours nobody decided**: "flag the second payment for a refund", a
+  "we're confirming your payment" page, and "refunds are handled by hand in Stripe";
+- wrote **no acceptance tests**;
+- listed **six internal functions** as test seams, with file paths that go stale.
+
+| | With `brief` | Without |
+|---|---|---|
+| Undecided points written as rules | none: 5 open questions, each with an owner | 3 invented |
+| Acceptance tests | 6, numbered, each tied to a seam | none |
+| Test seams | 3 public endpoints | 6 internal functions |
+
+</TabItem>
+</Tabs>
+
+## How it works
+
+<Steps>
+
+1. **Collects what is settled** from the conversation and the repo. A decision record that
+   forbids what the chat chose becomes an open question, with the file cited. If the
+   conversation never states a problem, it asks that one question and stops.
+
+2. **Agrees the test seams**: the public places a test can drive the behaviour (a route, a
+   command, an exported function). It proposes the fewest, highest ones and asks you to confirm.
+   This is the only question it asks on its own.
+
+3. **Drafts the brief**: goal, problem, up to 10 stories, decisions in words (no file paths),
+   seams, 3 to 10 `Given / When / Then` acceptance tests, out of scope, open questions.
+
+4. **Checks the size**: more than 10 stories, 8 tests or 3 seams is several pieces of work, and it
+   suggests [work-orders](/skills/work-orders/) instead of a longer brief.
+
+5. **Shows it and saves it after your yes**. `status: agreed` only when nothing is left open.
+
+6. **Hands off** to [blueprint](/skills/blueprint/), [work-orders](/skills/work-orders/) or a
+   test-first build. [create-pr](/skills/create-pr/) and [review-pr](/skills/review-pr/) read
+   the brief later.
+
+</Steps>
+
+## Reference
+
+| Argument | Meaning |
+|---|---|
+| `name` | A short name or description of the work. Optional: by default the brief covers the current conversation. |
+| `issue` | Publish as a GitHub issue instead of a file. Only on a repo you can push to, and only after a yes to the text. |
+
+**Brief sections:** Goal · Open questions · Problem · Stories · Decisions · Seams · Acceptance
+tests · Out of scope · Notes. A section with nothing in it says "none", so a reader knows it was
+considered. The front matter (`status`, `seams`, `acceptance`, `links`) is read by the other skills.
+
+**Where it saves:** `docs/briefs/<slug>.md`. If the repo already keeps specs elsewhere
+(`docs/specs/`, `docs/rfcs/`), it asks once which to use. It never overwrites a brief without asking.
+
+<Aside type="caution" title="Never">
+Interviews you beyond the problem and the seams · turns an undecided point into a requirement or a
+test · puts file paths or working code in the brief · publishes an issue unasked.
+</Aside>

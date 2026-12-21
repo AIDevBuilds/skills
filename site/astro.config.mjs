@@ -1,0 +1,62 @@
+// @ts-check
+import { defineConfig } from 'astro/config';
+import starlight from '@astrojs/starlight';
+
+// Local only for now. When it is deployed, `site` is where it lives.
+export default defineConfig({
+	site: 'https://skills.aidevbuilds.com',
+	// The floating dev toolbar covers page content during local review; the built site never has it.
+	devToolbar: { enabled: false },
+	integrations: [
+		starlight({
+			title: 'AIDevBuilds skills',
+			description:
+				'Claude Code skills and hooks for everyday software work: briefs, blueprints, work orders, commits, pull requests, reviews, releases and git safety.',
+			logo: { src: './src/assets/logo.png', alt: 'AIDevBuilds' },
+			favicon: '/favicon.png',
+			customCss: ['./src/styles/brand.css'],
+			social: [
+				{ icon: 'github', label: 'GitHub', href: 'https://github.com/AIDevBuilds/skills' },
+				{ icon: 'external', label: 'AIDevBuilds', href: 'https://aidevbuilds.com' },
+			],
+			editLink: { baseUrl: 'https://github.com/AIDevBuilds/skills/edit/main/site/' },
+			lastUpdated: true,
+			sidebar: [
+				{
+					label: 'Start here',
+					items: [
+						{ label: 'The basics', slug: 'start/basics' },
+						{ label: 'Install', slug: 'start/install' },
+						{ label: 'How the skills fit together', slug: 'start/how-they-fit' },
+					],
+				},
+				{
+					label: 'Workflows',
+					items: [{ autogenerate: { directory: 'workflows' } }],
+				},
+				{
+					label: 'From idea to code',
+					items: [
+						{ label: 'brief', slug: 'skills/brief' },
+						{ label: 'work-orders', slug: 'skills/work-orders' },
+						{ label: 'blueprint', slug: 'skills/blueprint' },
+					],
+				},
+				{
+					label: 'Ship a change',
+					items: [
+						{ label: 'smart-commit', slug: 'skills/smart-commit' },
+						{ label: 'create-pr', slug: 'skills/create-pr' },
+						{ label: 'review-pr', slug: 'skills/review-pr' },
+						{ label: 'release', slug: 'skills/release' },
+					],
+				},
+				{
+					label: 'Hooks',
+					items: [{ autogenerate: { directory: 'hooks' } }],
+				},
+				{ label: 'Changelog', slug: 'changelog' },
+			],
+		}),
+	],
+});

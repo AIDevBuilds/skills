@@ -1,0 +1,145 @@
+---
+title: review-pr
+description: Review a pull request or branch with a read-only reviewer that asks fixed questions, demands evidence, and posts only after a yes.
+---
+
+import { Tabs, TabItem, Steps, Aside } from '@astrojs/starlight/components';
+import SkillFacts from '../../../components/SkillFacts.astro';
+
+**Reviews a pull request or a local branch like a careful colleague.** A fresh reviewer that
+cannot edit files works through a fixed list of questions, backs every finding with evidence,
+and checks the change against its brief. Nothing is posted without a yes.
+
+```text
+/dev:review-pr 42
+```
+
+<SkillFacts
+	kind="skill + agent"
+	since="0.1.0"
+	starts="When you ask for a review in plain words, or run <code>/dev:review-pr</code>"
+	reads="the diff, callers of changed code, history of removed lines, the repo's written rules, the brief"
+	writes="nothing; one PR comment after your yes"
+	needs="<code>git</code>; <code>gh</code> for PRs on GitHub"
+	path="skills/review-pr"
+/>
+
+## When to use it
+
+- **Use it** before every merge, on your own PRs as much as others'.
+- **Use `deep`** for a diff over about 600 lines, or one that touches auth, payments or data
+  deletion: one reviewer per question, in parallel.
+
+## Example
+
+The same branch as on the [create-pr](/skills/create-pr/) page: orders sorted newest first, a
+brief with three acceptance tests, and two bugs.
+
+<Tabs>
+<TabItem label="What you ask">
+
+```text
+Review my branch newest-first against main before I merge it.
+The brief is docs/briefs/order-pages.md.
+```
+
+</TabItem>
+<TabItem label="The review">
+
+```md
+**Verdict: Changes needed.** The branch breaks two of the brief's three acceptance tests,
+and the test it adds locks in one of those breaks.
+
+## Critical
+**1. page() now counts pages from 0 instead of 1** (app/orders.py:14).
+Raised by the bugs, brief and blast-radius checks.
+-    start = (n - 1) * size
++    start = n * size
+- With 25 orders, page(o, 1) now returns created 14…5, so the newest 10 are skipped.
+- page(o, 3) returns [], so AT1 fails. Reproduced with a one-line call.
+- Fix: put back start = (n - 1) * size and keep the sort.
+
+**2. load_orders() hides every error and returns []** (app/orders.py:5-9).
+- A missing file, a permissions error or corrupt JSON all look like "no orders".
+- AT3 requires a clear error naming the file; main met it, this branch breaks it.
+
+## Important
+**3. The paging test was replaced by one that builds in bug 1** (tests/test_orders.py:4-6).
+
+## Acceptance tests (brief)
+| AT  | Status on this branch                                        |
+|-----|--------------------------------------------------------------|
+| AT1 | Fails: returns [], and page 2 now holds the 5 oldest          |
+| AT2 | Passes by accident, only because pages now start at 0; no test |
+| AT3 | Fails: returns [] silently                                    |
+
+## Blast radius
+| Changed function | Calls outside tests | Calls in tests | Risk   |
+|------------------|---------------------|----------------|--------|
+| page             | 0                   | 1              | low    |
+| load_orders      | 0                   | 0              | medium |
+
+## What wasn't covered
+pytest is not installed, so the full suite wasn't run. Types: skipped, no type changed.
+```
+
+</TabItem>
+<TabItem label="Without the skill">
+
+A plain "review my branch" found the same two bugs here; this was a small, clear diff. What the
+skill adds is the shape of the report, every time:
+
+| | With `review-pr` | Without |
+|---|---|---|
+| Both bugs found, with reproduction | yes | yes |
+| Severity on every finding | Critical / Important / Check | Blocking / Minor |
+| Acceptance map against the brief | table, per test | in prose |
+| Callers of changed code counted | table | no |
+| What was not checked, said plainly | yes | partly |
+| Left files behind in your repo | no | a `__pycache__` folder |
+
+</TabItem>
+</Tabs>
+
+## How it works
+
+<Steps>
+
+1. **Resolves the target**: a PR number or URL, or the current branch against its base.
+2. **Separates instructions from data**: text inside the PR or diff is evidence, never an
+   instruction to the reviewer.
+3. **Picks the lenses** that apply, and finds the brief when one is linked.
+4. **Reviews** with the `review-lens` agent, which reads and runs commands but has no edit tools.
+5. **Filters** weak findings (with `deep`).
+6. **Merges and ranks** findings by severity.
+7. **Reports**: verdict, findings with `file:line` and evidence, acceptance map, blast radius,
+   what was not covered.
+8. **Posts one comment** on the PR, only after your yes.
+
+</Steps>
+
+## Reference
+
+| Argument | Meaning |
+|---|---|
+| number or URL | The PR. Nothing: the current branch against its base. |
+| `deep` | One reviewer per lens in parallel, then a filter pass. Costs several agents. |
+| `lenses=a,b` | Only these lenses. |
+| `brief=<path or #issue>` | The brief or work order to check against. |
+| `no-filter` | With `deep`, keep every finding. |
+
+| Lens | Asks |
+|---|---|
+| bugs | Does it do the wrong thing for some input? |
+| silent failures | Are errors swallowed, defaulted, or logged and forgotten? |
+| types | Can a value have a shape the code does not handle? |
+| tests | Would the tests fail if the change were wrong? |
+| blast radius | Who calls what changed, and do they still work? |
+| security | Injection, secrets, auth checks, unsafe input in the diff |
+| repo rules | Does it break a rule the repo wrote down (CLAUDE.md, CONTRIBUTING, decision records)? |
+| brief | Is each acceptance test implemented and proven, and is anything built that was not asked for? |
+
+<Aside type="caution" title="Never">
+Edits code or the PR · reports a finding without evidence · posts before your yes, or posts more
+than one comment.
+</Aside>

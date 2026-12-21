@@ -1,0 +1,59 @@
+---
+title: AIDevBuilds skills
+description: Claude Code skills and hooks for everyday software work, from the first brief to the release tag.
+template: splash
+hero:
+  title: Claude Code skills that work like a careful engineer
+  tagline: Write down what was agreed, split it into pieces that ship on their own, design before coding, then commit, review and release. Every step shown to you first.
+  image:
+    file: ../../assets/logo.png
+  actions:
+    - text: Install in two commands
+      link: /start/install/
+      icon: right-arrow
+    - text: New here? Start with the basics
+      link: /start/basics/
+      variant: minimal
+---
+
+import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+```text
+/plugin marketplace add AIDevBuilds/skills
+/plugin install dev@aidevbuilds
+```
+
+## Every skill and hook
+
+| Name | Kind | What it does for you |
+|---|---|---|
+| [brief](/skills/brief/) | skill | Writes a design conversation down as a brief with numbered acceptance tests; open points stay open |
+| [work-orders](/skills/work-orders/) | skill | Splits a big brief into end-to-end pieces, checked for coverage, cycles and file clashes |
+| [blueprint](/skills/blueprint/) | skill | Compares two shapes for a change, writes down the one you pick, builds to it |
+| [smart-commit](/skills/smart-commit/) | skill | One clean commit: no secrets, unrelated changes split, a message in your repo's style |
+| [create-pr](/skills/create-pr/) | skill | A pull request written for the reviewer, with checks run, risk called and the brief linked |
+| [review-pr](/skills/review-pr/) | skill + agent | A read-only review with evidence for every finding and an acceptance map |
+| [release](/skills/release/) | skill | Version, changelog and tag that agree, with nothing internal published |
+| [git-safety](/hooks/git-safety/) | hook | Blocks force pushes, discarded work, skipped hooks and unsigned commits |
+| [pr-review-reminder](/hooks/pr-review-reminder/) | hook | Makes sure each new pull request gets reviewed before it reaches you |
+
+## Why these
+
+<CardGrid>
+	<Card title="Real output, not promises" icon="document">
+		Every page shows what the skill actually produced on a test repo, next to what Claude did
+		without it. Where the difference is small, the page says so.
+	</Card>
+	<Card title="Nothing outward without a yes" icon="approve-check">
+		No push, pull request, comment, issue or tag until you have seen exactly what will be sent.
+	</Card>
+	<Card title="Gaps marked, not guessed" icon="pencil">
+		What only you can decide is shown as an open question, with who has to answer it.
+	</Card>
+	<Card title="Your repo's rules win" icon="setting">
+		Skills read your checks, conventions and decision records, and follow them.
+	</Card>
+</CardGrid>
+
+<LinkCard title="From idea to working code" description="brief → work-orders → blueprint → review" href="/workflows/idea-to-code/" />
+<LinkCard title="Ship a change safely" description="smart-commit → create-pr → review-pr → release" href="/workflows/ship-a-change/" />
