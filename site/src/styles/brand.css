@@ -1,0 +1,185 @@
+/* AIDevBuilds look, matched to aidevbuilds.com: violet accent, warm dark mode,
+   Fraunces for headings, Plus Jakarta Sans for text. Fonts are bundled, not fetched. */
+@import '@fontsource-variable/fraunces';
+@import '@fontsource-variable/plus-jakarta-sans';
+
+:root {
+	--sl-font: 'Plus Jakarta Sans Variable', system-ui, -apple-system, sans-serif;
+	--aidb-heading: 'Fraunces Variable', Georgia, serif;
+	--aidb-violet: #5b4fe8;
+	--aidb-violet-hover: #7b72ec;
+
+	/* dark (default): warm near-black, cream text */
+	--sl-color-accent-low: #25213f;
+	--sl-color-accent: #8b82ef;
+	--sl-color-accent-high: #d4d0fa;
+	--sl-color-black: #141210;
+	--sl-color-gray-6: #1c1916;
+	--sl-color-gray-5: #302820;
+	--sl-color-gray-4: #4a4038;
+	--sl-color-gray-3: #90867d;
+	--sl-color-gray-2: #d4c9b8;
+	--sl-color-gray-1: #f0eae0;
+	--sl-color-white: #fbf7f0;
+	--sl-color-bg-nav: rgba(20, 18, 16, 0.88);
+	--sl-color-bg-sidebar: #141210;
+	--sl-color-hairline: rgba(240, 234, 224, 0.09);
+	--sl-color-hairline-light: rgba(240, 234, 224, 0.12);
+}
+
+:root[data-theme='light'] {
+	--sl-color-accent-low: #eeeffe;
+	--sl-color-accent: #5b4fe8;
+	--sl-color-accent-high: #3a2fb8;
+	--sl-color-white: #09090f;
+	--sl-color-gray-1: #1b1b26;
+	--sl-color-gray-2: #2a2a38;
+	--sl-color-gray-3: #64648a;
+	--sl-color-gray-4: #9a9ab4;
+	--sl-color-gray-5: #e2e3ee;
+	--sl-color-gray-6: #ffffff;
+	--sl-color-gray-7: #f4f5f8;
+	--sl-color-black: #f8f9fb;
+	--sl-color-bg-nav: rgba(248, 249, 251, 0.88);
+	--sl-color-bg-sidebar: #f8f9fb;
+	--sl-color-hairline: rgba(9, 9, 15, 0.07);
+	--sl-color-hairline-light: rgba(9, 9, 15, 0.1);
+}
+
+/* Headings in Fraunces, tight like the main site. */
+h1,
+h2,
+.sl-markdown-content :is(h2, h3),
+.hero h1,
+.site-title {
+	font-family: var(--aidb-heading);
+	font-optical-sizing: auto;
+	letter-spacing: -0.02em;
+}
+h1#_top,
+.hero h1 {
+	font-weight: 700;
+	letter-spacing: -0.03em;
+}
+.sl-markdown-content h2 {
+	font-weight: 650;
+}
+.site-title {
+	font-weight: 700;
+	color: var(--sl-color-white);
+}
+
+/* Primary buttons: solid violet with white text in both themes, as on the main site. */
+.sl-link-button.primary,
+a.sl-link-button.primary {
+	background: var(--aidb-violet);
+	border-color: var(--aidb-violet);
+	color: #fff;
+	box-shadow: 0 6px 20px rgba(91, 79, 232, 0.28);
+}
+.sl-link-button.primary:hover {
+	background: var(--aidb-violet-hover);
+	border-color: var(--aidb-violet-hover);
+	color: #fff;
+}
+
+/* Cards with soft rounded corners like the main site. */
+.card,
+.sl-link-card {
+	border-radius: 14px;
+	border-color: var(--sl-color-hairline-light) !important;
+	background: var(--sl-color-gray-6);
+}
+.sidebar-content a[aria-current='page'] {
+	background: var(--sl-color-accent-low);
+	color: var(--sl-color-text-accent);
+	font-weight: 600;
+}
+:root[data-theme='light'] .sidebar-content a[aria-current='page'] {
+	color: var(--aidb-violet);
+}
+
+/* Small labels: done, coming, with, without. */
+.tag {
+	display: inline-block;
+	padding: 0.05em 0.5em;
+	border-radius: 999px;
+	font-size: 0.78em;
+	font-weight: 600;
+	white-space: nowrap;
+	vertical-align: 0.08em;
+}
+.tag-done { background: rgba(34, 168, 104, 0.16); color: #22a868; }
+.tag-soon { background: var(--sl-color-gray-5); color: var(--sl-color-gray-2); }
+:root[data-theme='light'] .tag-done { background: rgba(22, 163, 74, 0.1); color: #107a38; }
+
+/* Previous / Next cards at the foot of each page. */
+.pagination-links {
+	gap: 0.85rem;
+}
+.pagination-links a {
+	gap: 0.9rem;
+	padding: 0.95rem 1.2rem;
+	border: 1px solid var(--sl-color-hairline-light);
+	border-radius: 14px;
+	background: var(--sl-color-gray-6);
+	box-shadow: 0 1px 3px rgba(9, 9, 15, 0.05);
+	color: var(--sl-color-gray-3);
+	font-size: 0.72rem;
+	font-weight: 600;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+.pagination-links a br {
+	display: block;
+	content: '';
+	margin-top: 0.15rem;
+}
+.pagination-links .link-title {
+	display: inline-block;
+	margin-top: 0.2rem;
+	font-family: var(--aidb-heading);
+	font-size: 1.3rem;
+	font-weight: 650;
+	letter-spacing: -0.01em;
+	text-transform: none;
+	color: var(--sl-color-white);
+	transition: color 0.2s ease;
+}
+.pagination-links svg {
+	box-sizing: content-box;
+	width: 1.05rem;
+	height: 1.05rem;
+	padding: 0.5rem;
+	border-radius: 999px;
+	background: var(--sl-color-accent-low);
+	color: var(--sl-color-text-accent);
+	transition: transform 0.2s ease, background 0.2s ease, color 0.2s ease;
+}
+.pagination-links a:hover {
+	border-color: var(--aidb-violet);
+	box-shadow: 0 6px 20px rgba(91, 79, 232, 0.14);
+	transform: translateY(-1px);
+}
+.pagination-links a:hover .link-title {
+	color: var(--sl-color-text-accent);
+}
+:root[data-theme='light'] .pagination-links a:hover .link-title {
+	color: var(--aidb-violet);
+}
+.pagination-links a:hover svg {
+	background: var(--aidb-violet);
+	color: #fff;
+}
+.pagination-links a[rel='prev']:hover svg { transform: translateX(-3px); }
+.pagination-links a[rel='next']:hover svg { transform: translateX(3px); }
+
+/* The edit link above them: quieter, violet on hover. */
+.sl-container a[href*='/edit/'] {
+	font-size: 0.85rem;
+	color: var(--sl-color-gray-3);
+}
+.sl-container a[href*='/edit/']:hover {
+	color: var(--sl-color-text-accent);
+}

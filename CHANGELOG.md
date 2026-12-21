@@ -108,6 +108,8 @@ One entry per release, per plugin. Newest first. Format: [Keep a Changelog](http
 ### Unreleased
 - Lists `content-pipeline` 0.4.0 from AIDevBuilds/claude-content-pipeline, pinned to commit c88d333.
 - CI: pull requests fail when a copied plugin (`writing`, `agent-kit`) differs from what the source repo's publish script produces.
+- Docs site in `site/` (Starlight), for skills.aidevbuilds.com; local only for now (`npm run dev`). A page per skill and hook in four layers (at a glance, a real with-and-without example, how it works, reference), the two workflows, a basics page for newcomers, and the changelog. Look matched to aidevbuilds.com.
+- CI: pull requests fail when a skill, hook or agent has no page on the docs site, or the site does not build.
 
 ### 0.1.0 (2026-12-20)
 - Marketplace created. No plugins listed yet.

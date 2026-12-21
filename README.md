@@ -12,6 +12,9 @@ ones you want.
 
 Update later with `/plugin marketplace update aidevbuilds`.
 
+Each skill and hook has a page with a real example in the docs site in [`site/`](site/README.md)
+(to be published at skills.aidevbuilds.com; for now, run it locally).
+
 ## Shelves
 
 | Plugin | What it holds | Status |

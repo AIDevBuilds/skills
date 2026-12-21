@@ -1,0 +1,148 @@
+---
+title: blueprint
+description: Agree the shape of a change before coding it, build to that shape, and stop when it has to change.
+---
+
+import { Tabs, TabItem, Steps, Aside } from '@astrojs/starlight/components';
+import SkillFacts from '../../../components/SkillFacts.astro';
+
+**Designs a change with you before any code is written.** It puts two genuinely different
+shapes side by side, writes down the one you pick, builds to it, and stops to ask when the
+build shows the shape was wrong.
+
+```text
+/dev:blueprint add rate limiting per client
+```
+
+<SkillFacts
+	kind="skill"
+	since="0.8.0"
+	starts="Only when you run <code>/dev:blueprint</code>"
+	reads="a brief or work order if there is one, the code the change touches, its callers and tests"
+	writes="<code>docs/blueprints/&lt;slug&gt;.md</code>, then the code"
+	needs="nothing extra"
+	path="skills/blueprint"
+/>
+
+## When to use it
+
+- **Use it** when a change adds a type, changes a public signature, adds shared state, or you can
+  think of two reasonable ways to build it.
+- **Skip it** for a change that fits in one file and about 30 lines. The skill says so itself and
+  just makes the change.
+
+<Aside title="Why two shapes?">
+Code written first decides the design by accident: the first place that compiles becomes the
+module boundary. Two real options, scored the same way, make the choice visible.
+</Aside>
+
+## Example
+
+"Add rate limiting" to a small Express app with orders and carts.
+
+<Tabs>
+<TabItem label="The two shapes">
+
+The skill traced the app first (entry points, the in-memory store every route shares), then
+offered:
+
+- **Shape A: a separate limiter module that owns its own counts.** The middleware sees only a
+  `hit()` result; nothing else can touch the counts.
+- **Shape B: counts kept in the shared store** with orders and carts.
+
+Both were scored on four questions (one owner per piece of state, one way to do each task, how
+little callers must know, how many call sites change). It recommended A, said what it costs, and
+asked you to pick.
+
+</TabItem>
+<TabItem label="What it writes">
+
+````text
+# Client rate limit
+
+Status: agreed
+
+## Goal
+Every request carrying an `x-client-id` header counts against that client; the 101st request
+from one client within the same fixed one-minute window gets `429 Too Many Requests` with a
+`Retry-After` header and never reaches a route handler, while other clients are unaffected.
+
+## State and owners
+| State | Owner (only writer) | Readers |
+|---|---|---|
+| Per-client window: Map<clientId, { windowStart, count }> | the closure from createMemoryCounter | none outside it |
+| Limit (100) and window (60 000 ms) | src/app.js, passed in once at startup | createMemoryCounter |
+
+## Public types and signatures
+```js
+function createMemoryCounter({ limit, windowMs }) {}   // returns { hit(clientId, now) }
+function rateLimit({ counter, header = 'x-client-id', now = Date.now }) {}
+```
+````
+
+</TabItem>
+<TabItem label="When it stops">
+
+Mid-build, a new requirement needed an extra field on the shared `Order` type. The blueprint did
+not have it, so the skill **stopped editing**, said what forced the change, and proposed the
+blueprint change with its cost, instead of adding the field quietly. It went on only after the
+blueprint was updated.
+
+On a one-line fix (a 404 with no body), it said a blueprint was not needed and made the change
+directly.
+
+</TabItem>
+</Tabs>
+
+## How it works
+
+<Steps>
+
+1. **Reads what exists and restates the goal** in one testable sentence. A brief's acceptance
+   tests are taken as fixed. Small changes are routed to a direct edit.
+
+2. **Traces what it touches**: entry points, who owns each piece of state, every caller of a
+   signature that may change, the tests that pin today's behaviour.
+
+3. **Drafts two shapes** that differ in where the seam goes or who owns the state, not only in
+   names. With `deep`, three fresh agents design under different constraints first.
+
+4. **Scores them** on the four questions and recommends one, with its cost.
+
+5. **Writes the agreed shape** to `docs/blueprints/<slug>.md`, with the rejected one and why.
+
+6. **Builds to it** in small steps, tests after each, and stops when a public signature, shared
+   state or scope has to change. Work bigger than one session goes to
+   [work-orders](/skills/work-orders/) instead.
+
+7. **Checks the diff** against the blueprint and hands off to [create-pr](/skills/create-pr/).
+
+</Steps>
+
+## Reference
+
+| Argument | Meaning |
+|---|---|
+| description | What to change. Without one, it asks. |
+| `deep` | Three fresh agents each design under one constraint before the shapes are compared. Costs three agents. |
+
+**Blueprint sections:** Goal · Systems touched · State and owners · Public types and signatures ·
+Seams · Error modes · What callers must know · Out of scope · Decided (with the rejected shape) ·
+Changes during the build.
+
+**Stop triggers.** The build pauses for you when:
+
+| Trigger | Example |
+|---|---|
+| A public type or signature has to differ | a new field on a shared type; an extra parameter |
+| New shared state appears | a cache, a module-level variable, a new column or config key |
+| State gets a second writer | a handler starts changing what the store was meant to own |
+| A second workaround in the same area | another special case or flag to make the shape fit |
+| A caller has to learn something new | a call order, a setup step, a new error to check |
+| Something out of scope is needed | the change cannot work without it |
+| A seam is crossed | code reaches past an interface into what sits behind it |
+
+<Aside type="caution" title="Never">
+Writes production code before you agree · offers a straw alternative or two shapes that differ
+only in names · changes a public signature without stopping · overwrites a blueprint without a yes.
+</Aside>

@@ -1,0 +1,58 @@
+---
+title: pr-review-reminder
+description: When Claude opens a pull request, reminds it of the review steps to run before handing the PR over.
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+import SkillFacts from '../../../components/SkillFacts.astro';
+
+**Makes sure a pull request is reviewed before Claude hands it to you.** The moment
+`gh pr create` opens a PR, the hook gives Claude one short note: the PR number and the review
+steps to run next. It never blocks anything.
+
+<SkillFacts
+	kind="hook (PostToolUse, Bash)"
+	since="0.1.0"
+	starts="Always on; speaks only when <code>gh pr create</code> has just opened a PR"
+	needs="<code>python3</code>; reads only the hook payload and the branch name, no network"
+	path="hooks/pr-review-reminder"
+/>
+
+## Example
+
+<Tabs>
+<TabItem label="Claude runs">
+
+```bash
+gh pr create --title "feat: newest orders first" --body-file /tmp/pr-body.md
+# https://github.com/acme/shop/pull/42
+```
+
+</TabItem>
+<TabItem label="The note Claude receives">
+
+```text
+Pull request #42 (https://github.com/acme/shop/pull/42) was just opened from branch
+newest-first. This repository's review step for a new pull request, before it is handed
+over for merge: review-pr on #42, then /security-review.
+```
+
+Claude then runs [review-pr](/skills/review-pr/) on #42 and the built-in `/security-review`
+before telling you the PR is ready.
+
+</TabItem>
+</Tabs>
+
+It stays silent when the command did not open a PR (it failed, or it was `--help` or `--web`),
+when `gh pr create` is only mentioned inside quotes, and when the payload cannot be read.
+
+## Settings
+
+| Variable | Effect |
+|---|---|
+| `PR_REVIEW_REMINDER=0` | Turn the hook off |
+| `PR_REVIEW_STEPS="..."` | Your own review steps; `{n}` becomes the PR number, `{url}` its URL |
+| `PR_REVIEW_SKIP_BRANCH_REGEX="^review-"` | No note for branches that match |
+| `PR_REVIEW_SKIP_DRAFT=1` | No note for draft PRs |
+
+Example: `PR_REVIEW_STEPS="/code-review on #{n}, then /security-review"`.

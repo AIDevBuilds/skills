@@ -1,0 +1,171 @@
+---
+title: work-orders
+description: Split a brief into small end-to-end work orders, checked by a script for coverage, cycles and file clashes before you see them.
+---
+
+import { Tabs, TabItem, Steps, Aside } from '@astrojs/starlight/components';
+import SkillFacts from '../../../components/SkillFacts.astro';
+
+**Splits a brief that is too big for one pull request into small pieces that each work end to
+end.** A script checks the split before you see it: every acceptance test has one owner, nothing
+waits in a circle, and two pieces that edit the same file are put in order.
+
+```text
+/dev:work-orders docs/briefs/report-export.md
+```
+
+<SkillFacts
+	kind="skill"
+	since="0.13.0"
+	starts="Only when you run <code>/dev:work-orders</code>"
+	reads="a brief, blueprint or issue, and the code it touches"
+	writes="<code>docs/work-orders/&lt;feature&gt;/NN-&lt;slug&gt;.md</code> and an <code>index.md</code> with a dependency graph"
+	needs="<code>python3</code> for the check script; <code>gh</code> only for the issue option"
+	path="skills/work-orders"
+/>
+
+## When to use it
+
+- **Use it** when a brief has more than about four acceptance tests, touches several parts of the
+  system, or will take more than one pull request.
+- **Skip it** when the brief fits in one reviewable pull request.
+
+<Aside title="New to this? Vertical, not layered">
+Splitting by layer (database first, then API, then UI) means nothing works until the last piece
+lands. A **vertical** piece makes one behaviour work through every layer, so each one can be
+reviewed, tested and shipped on its own.
+</Aside>
+
+## Example
+
+A brief for exporting reports as CSV or Excel, with six acceptance tests, in a small Flask app.
+
+<Tabs>
+<TabItem label="What you ask">
+
+```text
+/dev:work-orders docs/briefs/report-export.md
+```
+
+</TabItem>
+<TabItem label="What it produces">
+
+`docs/work-orders/report-export/index.md`:
+
+| # | Title | Depends on | Acceptance | Verify |
+|---|---|---|---|---|
+| 01 | Export a report as CSV | - | AT1, AT2, AT5 | `pytest tests/test_export_csv.py` |
+| 02 | Export a report as Excel with typed numbers | 01 | AT3, AT4 | `pytest tests/test_export_xlsx.py` |
+| 03 | Export links in the report list | 01 | AT6 | `pytest tests/test_reports.py` |
+
+```text
+3 work order(s)
+Can start now: 01
+Together, no shared files: 01
+Longest remaining chain: 01 -> 02
+```
+
+One work order, `03-export-links-in-report-list.md`:
+
+```md
+---
+id: 03
+title: Export links in the report list
+kind: feature
+status: todo
+depends_on: [01]
+files: [src/web/app.py, tests/test_reports.py]
+acceptance: [AT6]
+verify: pytest tests/test_reports.py
+---
+# 03: Export links in the report list
+
+## What it makes work
+GET /reports returns, for each report, a link to export it as csv and as xlsx.
+
+## Acceptance tests
+- **AT6** (`GET /reports`): Given two reports, when the list is fetched, then each entry has
+  an export link for csv and xlsx.
+
+## Waits for
+- 01: the export route the links point to, the shared test fixture, and because both orders
+  edit `src/web/app.py`.
+```
+
+</TabItem>
+<TabItem label="Without the skill">
+
+Asked to "split the brief into tickets" with no skill, Claude wrote three sensible vertical
+tickets too, but marked ticket 3 as **"can start now, in parallel with ticket 1"** while both
+edit `src/web/app.py`: two people would have collided in the same file.
+
+| | With `work-orders` | Without |
+|---|---|---|
+| Vertical slices | yes | yes |
+| Two tickets editing one file | caught and ordered, reason given | missed |
+| A verify command per ticket | yes | no |
+| Dependencies a tool can read | front matter, graph, "can start now" | prose only |
+
+</TabItem>
+</Tabs>
+
+## How it works
+
+<Steps>
+
+1. **Loads the brief**: acceptance tests, decisions, open points. Without a brief it offers
+   [brief](/skills/brief/) first; a draft brief's open points are listed before splitting.
+
+2. **Explores the code**: the files each behaviour will touch, and a *prefactor* (a reshape with
+   no behaviour change) when one would make the rest simpler. That becomes order 01.
+
+3. **Drafts the orders** in a scratch folder. Each is about 3 seams, 10 files and 1 to 4
+   acceptance tests at most, with `depends_on`, planned `files`, a `verify` command and the
+   brief's tests quoted word for word.
+
+4. **Checks the split** with `order_graph.py`. Errors must be fixed; a warning left in place is
+   shown with its reason.
+
+5. **Agrees the split with you**: the table, the coverage, what can start now, what can run side
+   by side, the longest chain.
+
+6. **Saves** to `docs/work-orders/<feature>/` and re-checks the saved folder.
+
+7. **Hands off** the first order. Each is built on its own branch, and
+   [review-pr](/skills/review-pr/) checks it against that order only. When one merges, set
+   `status: done` and run the script again to see what can start next.
+
+</Steps>
+
+## Reference
+
+| Argument | Meaning |
+|---|---|
+| `brief` | The brief, blueprint or issue to split: `docs/briefs/<slug>.md` or `#12`. Default: the brief named in the conversation. |
+| `dry-run` | Show the split, save nothing. |
+| `issue` | Also publish as GitHub issues, with native "blocked by" links. Only when you ask. |
+
+**The check script.** Run it any time from the skill folder:
+
+```bash
+python3 scripts/order_graph.py docs/work-orders/<feature> --brief docs/briefs/<slug>.md --write-index
+```
+
+| It reports | When |
+|---|---|
+| ERROR | an acceptance test no order owns, an unknown or circular dependency, a missing `files` or `verify` |
+| WARNING | two orders share files with no order between them, a test claimed twice, a feature order with no test |
+| plan | what can start now, what can run together without shared files, the longest remaining chain |
+
+**Wide refactors** (one mechanical change across many files, such as a rename) cannot be sliced
+end to end. They run as *expand* (the new form beside the old), *migrate* (callers moved in
+batches that can run in parallel), *contract* (the old form removed, with a search proving no
+caller is left).
+
+**Publishing issues** checks first that you can push to the repo, says when the repo is public,
+scans the text for internal names, hosts and credentials, and never edits a parent issue.
+
+<Aside type="caution" title="Never">
+Splits by layer (except the wide-refactor sequence) · leaves an acceptance test without an owner ·
+invents criteria for undecided behaviour · overwrites saved work orders without a yes.
+</Aside>

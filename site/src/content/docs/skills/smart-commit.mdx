@@ -1,0 +1,115 @@
+---
+title: smart-commit
+description: Commit only the chosen files, with nothing secret in them and a message in your repo's own style, after a yes.
+---
+
+import { Tabs, TabItem, Steps, Aside } from '@astrojs/starlight/components';
+import SkillFacts from '../../../components/SkillFacts.astro';
+
+**Makes a commit you would be happy to read in a year.** Only the files you chose, nothing
+secret, unrelated changes split apart, and a message that says what changed and why, in your
+repo's own style. Nothing is committed without a yes.
+
+```text
+commit my changes
+```
+
+<SkillFacts
+	kind="skill"
+	since="0.1.0"
+	starts="When you ask for a commit in plain words, or run <code>/dev:smart-commit</code>"
+	reads="the staged files, recent commit messages, the repo's commit rules"
+	writes="one or more commits (never pushed)"
+	needs="<code>git</code>, <code>python3</code> for the scan"
+	path="skills/smart-commit"
+/>
+
+## When to use it
+
+- **Use it** for every commit you ask Claude to make. It replaces a bare `git commit`.
+- **Skip it** only when you commit by hand yourself.
+
+## Example
+
+Three files staged together: a real pricing change, an unrelated README tweak, and a settings
+file with two key-shaped strings left in by mistake.
+
+<Tabs>
+<TabItem label="What you ask">
+
+```text
+Commit my changes.
+```
+
+</TabItem>
+<TabItem label="What it does">
+
+```text
+I made two signed commits on main and left app/settings.py out. Nothing was pushed.
+
+d443134 feat(pricing): support quantities and discounts in totals
+dd49477 docs: note the Python 3.12+ requirement
+
+1. app/settings.py is not committed. The secret scanner flagged a key-shaped string
+   on line 3. I didn't open the file or print that value. I unstaged it; your edits
+   are still in the working tree.
+2. I split the rest into two commits: the pricing change and the README change have
+   nothing to do with each other.
+3. The pricing commit explains a behaviour change:
+```
+
+```text
+feat(pricing): support quantities and discounts in totals
+
+total() now multiplies each item's price by its qty (default 1) and
+takes an optional discount fraction. The result is rounded to cents.
+Carts that set qty will total higher than before, because qty used
+to be ignored.
+```
+
+</TabItem>
+<TabItem label="Without the skill">
+
+Claude without the skill did well here too: it also kept the settings file out and split the
+commits. The differences are smaller but real:
+
+| | With `smart-commit` | Without |
+|---|---|---|
+| Kept the keys out | yes, without opening the file | yes, after reading the file |
+| Split unrelated changes | yes | yes |
+| Message explains the behaviour change | yes: "carts that set qty will total higher" | no: what changed, not what it means |
+| Follows the repo's message style | yes | added a trailer the repo does not use |
+
+</TabItem>
+</Tabs>
+
+## How it works
+
+<Steps>
+
+1. **Checks the state**: branch, staged and unstaged files. A rebase, merge, cherry-pick or
+   revert in progress stops it.
+2. **Settles what goes in** with you when nothing, or more than you meant, is staged.
+3. **Scans the staged files** with `scan_staged.py`: credential file names, key-shaped strings,
+   files over 1 MB, binaries, generated folders. It reports file, line and kind, never the
+   matched text, and asks you to unstage, keep or cancel. A flagged credential file is never opened.
+4. **Learns the repo's style** from recent commits and any written commit rules.
+5. **Checks it is one change**; unrelated changes get a proposed split.
+6. **Drafts the message**: [Conventional Commits](https://www.conventionalcommits.org/) unless the
+   repo does something else; the body says why, and what a reader would not guess.
+7. **Shows the preview**: files, message, scan result.
+8. **Commits after your yes**. A failed hook gets a proposed fix and a new commit (never
+   `--amend`); a signing failure stops it.
+
+</Steps>
+
+## Reference
+
+The scan never prints a matched value. Flags: credential-like file names, key-shaped strings
+(cloud and API keys, tokens, private key headers, `password=` or `secret=` assignments), files over 1 MB, binaries, generated folders such as
+`node_modules/` or `dist/`.
+
+<Aside type="caution" title="Never">
+Commits before your yes · stages files you did not choose · uses `--no-verify`, `-n`,
+`--no-gpg-sign` or `--amend` · prints a flagged file's contents · pushes.
+</Aside>

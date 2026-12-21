@@ -1,0 +1,133 @@
+---
+title: create-pr
+description: Open a pull request written for its reviewer from the real commits and diff, with the repo's checks run, after a yes.
+---
+
+import { Tabs, TabItem, Steps, Aside } from '@astrojs/starlight/components';
+import SkillFacts from '../../../components/SkillFacts.astro';
+
+**Opens a pull request written for the person who has to review it.** The body comes from what
+git actually shows, your repo's own checks are run first, and nothing is pushed or opened until
+you say yes.
+
+```text
+open a PR for this branch
+```
+
+<SkillFacts
+	kind="skill"
+	since="0.1.0"
+	starts="When you ask for a pull request in plain words, or run <code>/dev:create-pr</code>"
+	reads="commits and diff ahead of the target, the repo's checks, labels and branch rules, the brief it delivers"
+	writes="a pushed branch and a pull request, after your yes"
+	needs="<code>git</code>, <code>gh</code> signed in"
+	path="skills/create-pr"
+/>
+
+## When to use it
+
+- **Use it** whenever Claude opens a pull request for you.
+- **Pair it with** [review-pr](/skills/review-pr/) afterwards; the
+  [pr-review-reminder](/hooks/pr-review-reminder/) hook reminds Claude to.
+
+## Example
+
+A branch that sorts orders newest first, delivering a brief with three acceptance tests. The
+branch has two bugs: pages now count from 0, and a missing file is silently treated as "no orders".
+
+<Tabs>
+<TabItem label="What you ask">
+
+```text
+Open a pull request for this branch into main.
+```
+
+</TabItem>
+<TabItem label="The preview">
+
+Before the preview, it said plainly: *"the branch doesn't meet its brief. Two of its three
+acceptance tests fail when I run the code. I'd fix these and then open the PR."* Then:
+
+```md
+From newest-first → into main · push needed: git push -u origin newest-first (not run)
+Checks: test (pytest) skipped, not installed; page() and load_orders() run by hand instead
+Secrets scan: nothing found in the added lines
+
+Title: feat: show newest orders first in paged order list
+
+## Why
+The order list should show orders 10 per page, newest first (docs/briefs/order-pages.md).
+
+## What changed
+- page() sorts orders by created, newest first, before slicing.
+- page() now counts pages from 0 (start = n * size); it used to count from 1.
+- load_orders() returns [] on any exception, including a missing file or invalid JSON.
+
+## Acceptance tests
+| Id  | Requirement                               | Covered by                                     |
+|-----|-------------------------------------------|------------------------------------------------|
+| AT1 | page 3 of 25 returns the 5 oldest         | not covered: no test, and the manual run gives [] |
+| AT2 | page 4 of 25 returns an empty list        | not covered: no test                            |
+| AT3 | a missing file gives an error naming it   | not covered: load_orders now returns []         |
+
+## Risk
+high: every caller of page() silently gets the next page, and failures to read the orders
+file now show as an empty list. Rollback: revert the PR.
+
+## Breaking changes
+page(orders, n) counts from 0 instead of 1. load_orders() no longer raises on a missing file.
+```
+
+```text
+Reply with edit title, edit body, draft or no.
+```
+
+</TabItem>
+<TabItem label="Without the skill">
+
+Claude without the skill also found both bugs and wrote a decent body. But:
+
+| | With `create-pr` | Without |
+|---|---|---|
+| Acceptance test that passes only by accident (AT2) | "not covered: no test" | marked ✅ passing |
+| Risk call and rollback | yes | no |
+| Breaking changes listed for callers | yes | no |
+| Checks run, secrets scan, push needed | listed | not mentioned |
+| Asks before anything is pushed | yes, with edit / draft / no | not asked |
+
+</TabItem>
+</Tabs>
+
+## How it works
+
+<Steps>
+
+1. **Works out where the PR goes**: source and target, whether the source is protected, and
+   whether the branch is pushed and how far ahead it is.
+2. **Reads what changed**: every commit and the diff, issue references, breaking changes, and the
+   [brief](/skills/brief/), work order or blueprint it delivers.
+3. **Checks signatures** when the target branch requires signed commits.
+4. **Runs the repo's own checks**: tests, lint, type checks, as the repo defines them.
+5. **Scans the added lines for secrets.**
+6. **Picks labels the repo already has**; it never creates one.
+7. **Writes the title and body**: why, what changed, how to verify, acceptance tests, a risk call,
+   breaking changes, links. A test counts as covering an acceptance test only if it ran in step 4.
+8. **Shows the preview and waits.**
+9. **Pushes and opens** with `gh` after your yes.
+10. **Reports** the link and suggests [review-pr](/skills/review-pr/) with `brief=`.
+
+</Steps>
+
+## Reference
+
+| Argument | Meaning |
+|---|---|
+| `branch=<target>` | Target branch. Default: the repo's default branch. |
+| `title="..."` | Used as given. |
+| `draft=yes` | Open as a draft. Default: ready for review. |
+| `brief=<path or #issue>` | The brief, work order or blueprint this PR delivers. Found automatically when the diff touches one or the branch name matches. |
+
+<Aside type="caution" title="Never">
+Pushes or opens anything before your yes · force-pushes, amends, rebases or skips hooks · puts a
+secret, internal hostname or customer name from the diff into the title or body.
+</Aside>
