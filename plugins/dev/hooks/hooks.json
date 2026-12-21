@@ -4,7 +4,12 @@
       {
         "matcher": "Bash",
         "hooks": [
-          { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/pr-review-reminder.sh\"" }
+          {
+            "type": "command",
+            "if": "Bash(gh pr create*)",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/pr-review-reminder/pr_review_reminder.py\"",
+            "timeout": 10
+          }
         ]
       }
     ]

@@ -4,6 +4,14 @@ One entry per release, per plugin. Newest first. Format: [Keep a Changelog](http
 
 ## dev
 
+### 0.6.0 (2026-12-21)
+- `pr-review-reminder` rewritten in Python (no `jq` needed), with 9 tests and a README:
+  - It adds its note only when the command really opened a PR (a PR URL in the output), and names the PR number, URL and branch.
+  - The default steps are `review-pr` on the new PR, then `/security-review`. `PR_REVIEW_STEPS` replaces them (`{n}` and `{url}` are filled in).
+  - It matches `gh pr create` as a command, not as text inside quotes, and uses the hook `if` filter so it starts only for that command.
+  - New settings: `PR_REVIEW_REMINDER=0` turns it off, `PR_REVIEW_SKIP_BRANCH_REGEX` skips branches, and `PR_REVIEW_SKIP_DRAFT=1` skips drafts.
+  - Changed: branches named `review-*` are no longer skipped by default. Set `PR_REVIEW_SKIP_BRANCH_REGEX="review-"` to keep that.
+
 ### 0.5.0 (2026-12-21)
 - `smart-commit` rewritten:
   - New `scripts/scan_staged.py` checks only the staged files for credential file names, key-shaped strings, files over 1 MB, binaries and generated folders. It prints file, line and kind, never the matched text, and never opens a file flagged by name (10 tests).
