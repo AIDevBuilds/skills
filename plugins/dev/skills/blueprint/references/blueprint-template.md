@@ -1,6 +1,6 @@
-# Shape sheet
+# Blueprint
 
-The sheet is the agreed design of one change. It is written to `docs/design/<slug>.md` once
+The blueprint is the agreed design of one change. It is written to `docs/blueprints/<slug>.md` once
 the user agrees (step 5) and kept up to date during the build. `<slug>` is a short kebab-case
 name for the change, such as `order-rate-limit`.
 
@@ -11,6 +11,7 @@ name for the change, such as `order-rate-limit`.
 
 Status: agreed | building | built
 Date: <YYYY-MM-DD>
+Spec: <path or issue link, or "none">
 
 ## Goal
 <One sentence a reviewer could test.>

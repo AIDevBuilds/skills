@@ -10,10 +10,10 @@ other's work or your own draft. Their results are options for the user, not vote
    available, use a general-purpose agent and tell it not to edit, write or run anything that
    changes files.
 2. Give each the same packet: the one-sentence goal, the trace from step 2 (touched files and
-   state owners), the path of `shape-sheet.md` in this folder for the format, and its own
+   state owners), the path of `blueprint-template.md` in this folder for the format, and its own
    constraint below.
    Do not include your own preferred shape.
-3. Ask each to return one shape in the sheet format, its own score on the four questions, and
+3. Ask each to return one shape in the blueprint format, its own score on the four questions, and
    the one weakness it would admit.
 
 ## The three constraints
