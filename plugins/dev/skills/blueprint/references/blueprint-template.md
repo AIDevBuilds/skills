@@ -11,7 +11,7 @@ name for the change, such as `order-rate-limit`.
 
 Status: agreed | building | built
 Date: <YYYY-MM-DD>
-Spec: <path or issue link, or "none">
+Brief: <brief or work order path, issue link, or "none">
 
 ## Goal
 <One sentence a reviewer could test.>
