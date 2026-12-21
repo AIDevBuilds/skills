@@ -4,6 +4,15 @@ One entry per release, per plugin. Newest first. Format: [Keep a Changelog](http
 
 ## dev
 
+### 0.7.0 (2026-12-21)
+- New hook `git-guardrails` (`PreToolUse`, Bash): blocks git commands that destroy work or rewrite shared history before they run. That covers force and delete pushes, `reset --hard`, `clean -f`, discarding checkouts, switches and restores, `stash drop`/`clear`, `branch -D`, `tag -d`, reflog expiry, `filter-branch`, `update-ref -d`, forced worktree removal, and `!` aliases.
+  - It parses the command instead of searching the text, so chains, `bash -c`, `sudo`, `env`, `xargs`, `$(...)`, `git -C` and combined flags do not hide a call, and a command that is only mentioned (`echo`, `grep`, a heredoc written to a file) passes.
+  - Each block reason says what was stopped and the safer way (for example `git stash` first, or `git branch -d`).
+  - A plain push, including to `main`, is allowed.
+  - `GIT_GUARDRAILS_MODE=strict` also blocks commit, push, rebase, cherry-pick, revert, am, and merge or pull on the default branch, for unattended agents. `off` turns the hook off, and `GIT_GUARDRAILS_ALLOW` lets a matching command through with a visible note.
+  - It also runs on `PreSkillShellCommand` from Claude Code 2.1.332.
+  - 20 tests, covering a table of 119 commands.
+
 ### 0.6.0 (2026-12-21)
 - `pr-review-reminder` rewritten in Python (no `jq` needed), with 9 tests and a README:
   - It adds its note only when the command really opened a PR (a PR URL in the output), and names the PR number, URL and branch.

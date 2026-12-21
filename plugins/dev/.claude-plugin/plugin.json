@@ -1,9 +1,9 @@
 {
   "name": "dev",
-  "version": "0.6.0",
-  "description": "Everyday software work: open a pull request, cut a release, write a commit message, review a PR. Every write waits for your approval.",
+  "version": "0.7.0",
+  "description": "Everyday software work: open a pull request, cut a release, write a commit message, review a PR, and stop destructive git commands. Every write waits for your approval.",
   "author": { "name": "AIDevBuilds" },
   "repository": "https://github.com/AIDevBuilds/skills",
   "license": "MIT",
-  "keywords": ["git", "github", "pull-request", "release", "code-review", "conventional-commits"]
+  "keywords": ["git", "github", "pull-request", "release", "code-review", "conventional-commits", "git-safety", "hooks"]
 }
