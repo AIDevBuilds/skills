@@ -4,6 +4,9 @@ One entry per release, per plugin. Newest first. Format: [Keep a Changelog](http
 
 ## dev
 
+### 0.12.0 (2026-12-21)
+- New skill `brief` (`/brief`). Turns the current conversation into a short brief: goal, problem, up to 10 stories, decisions, test seams agreed with you, 3 to 10 numbered Given/When/Then acceptance tests, out of scope and open questions. Saved to `docs/briefs/<slug>.md` by default, or published as a GitHub issue on your own repo when you ask for one. It does not interview you: anything the conversation did not settle is marked `[OPEN: ...]` with who must answer, never filled in. A brief that is too big (more than 10 stories, 8 acceptance tests or 3 seams) is pointed at `work-orders` instead of growing. `blueprint`, `create-pr` and `review-pr` read it.
+
 ### 0.11.0 (2026-12-21)
 - `git-safety` blocks skipping the repo's hooks or commit signing: `--no-verify`, `commit -n` (also inside `-anm`), `core.hooksPath`, `HUSKY=0`, `SKIP=...` and the other hook-manager switches, removing or un-executing files in `.git/hooks` or `.husky`, `--no-gpg-sign`, and turning off `commit.gpgsign` or `tag.gpgSign`. `GIT_SAFETY_ALLOW` cannot let these through. Commit-message text is not checked.
 - `git-safety` blocks git settings that run another program (`GIT_SSH_COMMAND`, `core.sshCommand`, `core.pager`, `core.editor`, `sequence.editor`, `core.fsmonitor`, `diff.external`, a `!` credential helper, filter drivers and others) unless the value is a common safe one, such as `ssh -i key`, `less` or `GIT_EDITOR=true`.
