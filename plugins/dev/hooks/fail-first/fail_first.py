@@ -187,7 +187,7 @@ def gate_edit(d: dict, root: Path | None, cfg: dict) -> None:
         return
     when = f"last test run `{run['cmd'][:80]}`, {ago(run['at'])}"
     if run["result"] == "none":
-        deny(f"the {when} ran no tests. Run the test for this behaviour so it fails, then edit {rel}.")
+        deny(f"the {when} ran no tests ({run['why']}). Run the test for this behaviour so it fails, then edit {rel}.")
         return
     if run["result"] == "error":
         warn(f"the {when} failed before any assertion ({run['why']}). Add only what lets the test "

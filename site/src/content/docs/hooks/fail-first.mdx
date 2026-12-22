@@ -95,7 +95,7 @@ For an edit to a source file, from the last test run in this session:
 
 | Last test run | The edit |
 |---|---|
-| none yet, or it ran no tests | **blocked** |
+| none yet, or it ran no tests (including when the test command was not found) | **blocked** |
 | red: failed on an assertion | allowed; a note if no failing test names the file |
 | failed before any assertion (import, setup, compile error) | allowed, with a note: add only what lets the test run |
 | green, and the edit adds a function, a class or a branch, or creates a file | **blocked** |

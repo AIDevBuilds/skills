@@ -11,7 +11,7 @@ what they reported, and which files Claude edits. Before an edit to a source fil
 | none yet | **blocked**: write a test and see it fail first (or, for a refactor, run the tests first) |
 | red: failed on an assertion | allowed; a note if no failing test names the file |
 | failed before any assertion (import, setup, compile error) | allowed, with a note: add only what lets the test run |
-| ran no tests | **blocked** |
+| ran no tests, or the test command was not found | **blocked** |
 | green, and the edit adds a function, a class or a branch, or creates a file | **blocked**: new behaviour needs a failing test first |
 | green, and the edit adds none of those (a refactor) | allowed |
 

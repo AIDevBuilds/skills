@@ -47,6 +47,26 @@ FAILED_COUNT = [
     r"^--- FAIL: ",                             # go
     r"^FAIL\s",                                 # go, jest file lines
 ]
+# pytest counts collection, import and fixture errors apart from failures: "2 passed, 1 error in 0.05s".
+ERROR_COUNT = [
+    r"^=*\s*(?:\d+ [a-z ]+, )*[1-9]\d* errors?(?:, \d+ [a-z ]+)* in \d[\d.]*s\b",
+    r"\b[1-9]\d* errors? during collection\b",
+]
+# Proof that an assertion ran and failed. Anchored to how runners print it: the bare words "assert"
+# and "expected" also appear in quoted source lines and in messages like "SyntaxError: expected ':'".
+ASSERTION_FAILED = [
+    r"(?:^\s*|^E\s+|: | - )(?:[\w.]+\.)?AssertionError\b",
+    r"^E\s+assert\b",                         # pytest
+    r"^\S+:\d+: assert\b",                    # pytest --tb=line
+    r"^FAILED \S.* - assert\b",               # pytest summary
+    r"\bexpect\(received\)",                  # jest
+    r"^\s*[Ee]xpected: ",                     # jest, rspec
+    r"^\s*→ expected ",                       # vitest
+    r"^\s*--- FAIL: ",                        # go: the test function ran
+]
+# The runner itself is missing: what the shell or Python prints instead of test output.
+NOT_FOUND = re.compile(r"command not found(?:: \S+)?$|^\S*sh: (?:\d+: )?\S+: not found$|"
+                       r"^\S*python[\d.]*(?:\.exe)?: No module named \S+$")
 # Failing test ids, per runner.
 FAILING_ID = [
     r"^FAILED (?!\()(\S+)",              # pytest: FAILED tests/test_x.py::test_y
@@ -116,6 +136,15 @@ def _first(patterns, text, flags=re.M):
     return None
 
 
+def _never_started(exit_code: int, output: str) -> bool:
+    """The test command was not found or could not be run. A pipe hides exit 127, so output that
+    holds nothing but not-found lines counts too."""
+    if exit_code in (126, 127):
+        return True
+    lines = [l.strip() for l in output.splitlines() if l.strip() and not re.match(r"Exit code \d+$", l)]
+    return bool(lines) and all(NOT_FOUND.search(l) for l in lines)
+
+
 def judge(exit_code: int, output: str) -> dict:
     """red | green | error | none, with the failing ids and code paths the output names."""
     ids = []
@@ -124,11 +153,17 @@ def judge(exit_code: int, output: str) -> dict:
     ids = list(dict.fromkeys(i for i in ids if i))[:30]
     paths = list(dict.fromkeys(CODE_PATH.findall(output)))[:60]
     failed = _first(FAILED_COUNT, output)
-    if _first(NO_TESTS, output) and not failed:
+    errors = _first(ERROR_COUNT, output)
+    if errors and not failed:
+        err = _first(SETUP_ERRORS, output) or errors.strip("= ")
+        result, why = "error", f"failed before any assertion ({err})"
+    elif not failed and _never_started(exit_code, output):
+        result, why = "none", "the test command was not found or could not start"
+    elif _first(NO_TESTS, output) and not failed:
         result, why = "none", "no test ran"
     elif exit_code != 0 or failed:
         err = _first(SETUP_ERRORS, output)
-        if err and not re.search(r"\bAssertionError\b|\bexpected\b|\bassert\b", output):
+        if err and not _first(ASSERTION_FAILED, output):
             result, why = "error", f"failed before any assertion ({err})"
         else:
             result, why = "red", "tests failed"

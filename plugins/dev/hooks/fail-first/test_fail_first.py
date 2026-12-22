@@ -28,6 +28,22 @@ FAILED tests/test_pricing.py::test_members_pay_ninety - assert 100 == 90
 PYTEST_IMPORT = """ImportError while importing test module 'tests/test_pricing.py'.
 E   ModuleNotFoundError: No module named 'shop.pricing'
 1 error during collection"""
+# Real pytest 9 output, shortened. Without -q it also says "collected 0 items / 1 error".
+PYTEST_COLLECT = """collected 0 items / 1 error
+_________________________ ERROR collecting test_imp.py _________________________
+E   ModuleNotFoundError: No module named 'shop'
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+=============================== 1 error in 0.03s ==============================="""
+PYTEST_SYNTAX = """E     File "/x/test_syn.py", line 1
+E       def test_a()
+E                   ^
+E   SyntaxError: expected ':'
+1 error in 0.05s"""
+PYTEST_SYNTAX_ASSERT = """E     File "/x/test_syn.py", line 2
+E       assert f( ==
+E                 ^^
+E   SyntaxError: invalid syntax
+1 error in 0.06s"""
 UNITTEST_GREEN = "...\n----------------------------------------------------------------------\nRan 3 tests in 0.001s\n\nOK"
 
 
@@ -172,6 +188,20 @@ class Gate(unittest.TestCase):
         self.assertIn("ran no tests", decision(r.edit("shop/pricing.py")) and
                       r.edit("shop/pricing.py")["hookSpecificOutput"]["permissionDecisionReason"])
 
+    def test_missing_runner_blocks(self):
+        r = Repo()
+        r.ran("pytest", 127, "(eval):1: command not found: pytest")
+        out = r.edit("shop/pricing.py")
+        self.assertEqual(decision(out), "deny")
+        self.assertIn("not found", out["hookSpecificOutput"]["permissionDecisionReason"])
+
+    def test_piped_import_error_warns_and_allows(self):
+        r = Repo()
+        r.ran("pytest | tail -5", 0, PYTEST_COLLECT)
+        out = r.edit("shop/pricing.py", new="if member:\n    return 90")
+        self.assertIsNone(decision(out))
+        self.assertIn("before any assertion", context(out))
+
     def test_new_test_then_red_then_green_then_new_behaviour_needs_red_again(self):
         r = Repo()
         r.ran("pytest", 1, PYTEST_RED)
@@ -242,6 +272,53 @@ class Judge(unittest.TestCase):
         self.assertEqual(runs.judge(1, "--- FAIL: TestDiscount (0.00s)\n    got 100, want 90\nFAIL")["failing"], ["TestDiscount"])
         self.assertEqual(runs.judge(1, "./p_test.go:9: undefined: Discount\nFAIL\tshop [build failed]")["result"], "error")
         self.assertEqual(runs.judge(1, "Tests:       1 failed, 2 passed, 3 total")["result"], "red")
+
+    def test_piped_errors_are_not_green(self):
+        for out in ["ModuleNotFoundError: No module named 'shop'\n1 error in 0.05s",
+                    "=============== 1 error in 0.03s ===============",
+                    "2 passed, 1 warning, 2 errors in 62.10s (0:01:02)",
+                    PYTEST_COLLECT, PYTEST_IMPORT]:
+            self.assertEqual(runs.judge(0, out)["result"], "error", out)
+        # one real failure beside an error is still red
+        self.assertEqual(runs.judge(0, "1 failed, 1 error in 0.10s")["result"], "red")
+        # a passing run that only prints about errors stays green
+        self.assertEqual(runs.judge(0, "fixed 2 errors in 3s\n3 passed in 0.01s")["result"], "green")
+
+    def test_collection_error_is_not_an_empty_run(self):
+        self.assertEqual(runs.judge(2, PYTEST_COLLECT)["result"], "error")
+
+    def test_syntax_error_is_not_red(self):
+        unittest_syntax = ("  File \"/x/test_syn.py\", line 1\n    def test_a()\n                ^\n"
+                           "SyntaxError: expected ':'\nRan 1 test in 0.000s\n\nFAILED (errors=1)")
+        jest = ("FAIL src/cart.test.js\n  SyntaxError: /x/cart.test.js: Unexpected token, expected \",\" (3:4)\n"
+                "Test Suites: 1 failed, 1 total\nTests:       0 total")
+        for out in [PYTEST_SYNTAX, PYTEST_SYNTAX_ASSERT, unittest_syntax, jest]:
+            self.assertEqual(runs.judge(1, out)["result"], "error", out)
+
+    def test_quoted_assert_line_is_not_an_assertion_failure(self):
+        out = (">       assert total(1) == 2\nE       NameError: name 'total' is not defined\n"
+               "FAILED test_n.py::test_a - NameError: name 'total' is not defined\n1 failed in 0.02s")
+        self.assertEqual(runs.judge(1, out)["result"], "error")
+
+    def test_assertion_failure_beside_a_setup_error_is_red(self):
+        for shown in ["E       assert 1 == 2", "/x/test_r.py:2: assert 1 == 2",
+                      "FAILED test_r.py::test_a - assert 1 == 2", "E       AssertionError: wrong total",
+                      "AssertionError: expected 100 to be 90", "    expect(received).toBe(expected)",
+                      "--- FAIL: TestDiscount (0.00s)\n    expected 90, got 100"]:
+            out = f"ImportError: cannot import name 'x'\n{shown}\n1 failed, 1 passed"
+            self.assertEqual(runs.judge(1, out)["result"], "red", shown)
+
+    def test_missing_runner_ran_no_tests(self):
+        missing = ["zsh:1: command not found: pytest", "(eval):1: command not found: pytest",
+                   "bash: line 1: pytest: command not found", "sh: 1: pytest: not found",
+                   "/usr/bin/python3: No module named pytest"]
+        for out in missing:
+            self.assertEqual(runs.judge(127, out)["result"], "none", out)
+            self.assertEqual(runs.judge(0, out + "\n")["result"], "none", out)  # `pytest | tail`
+            self.assertEqual(runs.judge(1, "Exit code 1\n" + out)["result"], "none", out)
+        # tests that did run count, whatever another command in the line did
+        self.assertEqual(runs.judge(0, missing[0] + "\n3 passed in 0.01s")["result"], "green")
+        self.assertEqual(runs.judge(127, "1 failed in 0.01s\n" + missing[0])["result"], "red")
 
     def test_test_commands(self):
         for c in ["pytest -q", "python3 -m pytest tests", "python -m unittest discover", "npx vitest run x",
