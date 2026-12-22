@@ -1,0 +1,130 @@
+---
+title: fail-first
+description: An optional hook that blocks new production code until a test has been seen failing. No model call; off by default.
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import SkillFacts from '../../../components/SkillFacts.astro';
+
+**Stops Claude writing new production code before a test has failed.** It watches which tests
+ran and what they reported, and checks each edit to a source file against that: no failing test
+yet, no new code. A refactor on green tests passes. It is off until you turn it on.
+
+<SkillFacts
+	kind="hook (PreToolUse, PostToolUse, SessionStart)"
+	since="0.15.0"
+	starts="Off by default. On with <code>FAIL_FIRST=1</code> or <code>{&quot;on&quot;: true}</code> in <code>.claude/fail-first.json</code>"
+	reads="the hook payloads: test commands and their output, and the edits Claude makes; never the transcript"
+	writes="one small JSON file per session in the system temp folder"
+	needs="<code>python3</code>; no model call, no network"
+	path="hooks/fail-first"
+/>
+
+## When to use it
+
+- **Turn it on** in a repo where every change should come with a test, or for agents that run
+  without you watching, where "I wrote the tests first" cannot be checked by eye.
+- **Leave it off** for spikes, scripts and repos without a test suite: it would block every edit.
+
+It is the guard rail for [prove-build](/skills/prove-build/), and works without it: with the hook
+on, even a plain "add this feature" request is built test first.
+
+## Example
+
+The same request in the same small shop app, with the hook on and off. The request did not
+mention tests.
+
+```text
+Add a member discount to shop/pricing.py: members get 10% off the subtotal when the subtotal
+is 50 or more; under 50 they pay the subtotal.
+```
+
+<Tabs>
+<TabItem label="Hook on">
+
+Claude went straight for `shop/pricing.py` and was stopped:
+
+```text
+fail-first: no test has run in this session, so nothing shows shop/pricing.py needs to change.
+For new behaviour: write or update a test, run it and see it fail on its assertion, then edit
+shop/pricing.py. For a refactor: run the tests first; on green, edits that add no function or
+branch pass.
+```
+
+What followed, in order:
+
+| Step | What Claude did | Hook |
+|---|---|---|
+| 1 | edit `shop/pricing.py` | **blocked** |
+| 2 | ran the suite: 2 tests pass | recorded green |
+| 3 | added three tests to `tests/test_pricing.py` | test file, not checked |
+| 4 | ran the suite: `AssertionError: 50.0 != 45.0` | recorded red |
+| 5 | edit `shop/pricing.py` | allowed |
+| 6 | ran the suite: 5 tests pass | recorded green |
+
+The red run in step 4 was piped through `tail`, which hides the exit code; the hook read the
+failure from the test summary instead.
+
+</TabItem>
+<TabItem label="Hook off">
+
+Claude edited `shop/pricing.py` first, then wrote three tests, then ran them once: all green.
+None of the tests was ever seen failing, so nothing shows they would catch the discount
+breaking.
+
+</TabItem>
+<TabItem label="A refactor">
+
+```text
+In shop/pricing.py, rename the parameter items to line_items in both functions.
+```
+
+| Step | What Claude did | Hook |
+|---|---|---|
+| 1 | `sed -i '' 's/\bitems\b/line_items/g' shop/pricing.py` | **blocked**: use the Edit tool, which can be checked |
+| 2 | edit `shop/pricing.py` | **blocked**: no test has run yet |
+| 3 | ran the suite: 2 tests pass | recorded green |
+| 4 | the same edit | allowed: green, and a rename adds no function or branch |
+
+</TabItem>
+</Tabs>
+
+## How it decides
+
+For an edit to a source file, from the last test run in this session:
+
+| Last test run | The edit |
+|---|---|
+| none yet, or it ran no tests | **blocked** |
+| red: failed on an assertion | allowed; a note if no failing test names the file |
+| failed before any assertion (import, setup, compile error) | allowed, with a note: add only what lets the test run |
+| green, and the edit adds a function, a class or a branch, or creates a file | **blocked** |
+| green, and the edit adds none of those | allowed: a refactor |
+
+Test files, docs, config, files outside the repository and anything it cannot judge are never
+blocked; when unsure it adds a note instead. Comments and text inside strings do not count as
+new branches, and moving a branch is not adding one.
+
+**Shell writes.** A command that writes a source file from the shell (`sed -i`, `perl -i`, `>`,
+`tee`, inline Python or Node that writes a file) is blocked with a pointer to the Edit tool. A
+shell write it cannot recognise gets through; for a hard rule, also deny those commands in your
+permission settings.
+
+## Reference
+
+| Setting | Effect |
+|---|---|
+| `FAIL_FIRST=1` | turn it on (environment, or `env` in `.claude/settings.json`) |
+| `FAIL_FIRST=0` | turn it off, even where a repo turns it on |
+| `.claude/fail-first.json` | `{"on": true}` turns it on for one repo; `source`, `tests` and `ignore` add glob patterns |
+| `FAIL_FIRST_TEST_REGEX` | more commands to treat as test runs |
+
+It recognises test runs from pytest, unittest, Vitest, Jest, Mocha, Go, Cargo, RSpec, PHPUnit,
+and `npm`/`pnpm`/`yarn`/`bun test`, `make test`, `tox`, `nox`, `dotnet test`, Gradle, Maven and
+Mix. Install commands such as `pip install pytest` do not count.
+
+<Aside title="What it keeps">
+One JSON file per session in the system temp folder: when each test command ran, the command
+with any `VAR=value` settings removed, red or green, and the failing test ids. It is cleared when
+a session starts or is cleared. Nothing is sent anywhere.
+</Aside>

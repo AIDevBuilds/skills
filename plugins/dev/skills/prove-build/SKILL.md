@@ -62,7 +62,8 @@ means it failed on its assertion with that text in the output. Not red:
 Done when: the script prints RED for this slice.
 
 ### 5. Green
-Change production code as little as makes this test pass, then
+Change production code as little as makes this test pass, with the Edit or Write tool, not from
+the shell (the optional fail-first hook checks those edits and blocks shell writes). Then
 `proof_log.py green <n> -- <one-test command>` and
 `proof_log.py green <n> --label suite -- <suite command>` (the package or folder touched, or the
 whole suite if it is quick). Never weaken or delete an assertion, or skip a test, to get green.
