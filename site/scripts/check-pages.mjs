@@ -1,10 +1,12 @@
-// Fails when a skill or hook in plugins/ has no page in the docs, or a page names one that is gone.
+// Fails when a skill or hook in plugins/ has no page in the docs, a page names one that is gone,
+// or a SKILL.md frontmatter is not valid YAML.
 // Skills: plugins/<plugin>/skills/<name>/SKILL.md  -> src/content/docs/skills/<name>.md(x)
 // Hooks:  plugins/<plugin>/hooks/<name>/          -> src/content/docs/hooks/<name>.md(x)
 // Agents: plugins/<plugin>/agents/<name>.md       -> named on some page (they belong to a skill).
 // Runs before `dev` and `build` (see package.json) and in CI.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { parse as parseYaml } from 'yaml';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
 const docs = fileURLToPath(new URL('../src/content/docs/', import.meta.url));
@@ -17,7 +19,18 @@ const agents = [];
 for (const plugin of dirs(`${root}plugins/`)) {
 	const base = `${root}plugins/${plugin}/`;
 	for (const name of dirs(`${base}skills/`)) {
-		if (existsSync(`${base}skills/${name}/SKILL.md`)) items.skills.add(name);
+		const skillFile = `${base}skills/${name}/SKILL.md`;
+		if (!existsSync(skillFile)) continue;
+		items.skills.add(name);
+		// The frontmatter must be valid YAML: a strict parser rejects, for example, ": " in an
+		// unquoted description, even where Claude Code reads it.
+		const front = readFileSync(skillFile, 'utf8').match(/^---\n([\s\S]*?)\n---/);
+		try {
+			const meta = front ? parseYaml(front[1]) : null;
+			if (!meta?.name || !meta?.description) problems.push(`${plugin}/skills/${name}/SKILL.md: frontmatter needs name and description`);
+		} catch (e) {
+			problems.push(`${plugin}/skills/${name}/SKILL.md: frontmatter is not valid YAML (${e.message.split('\n')[0]})`);
+		}
 	}
 	for (const name of dirs(`${base}hooks/`)) items.hooks.add(name);
 	if (existsSync(`${base}agents/`)) {

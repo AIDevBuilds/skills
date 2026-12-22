@@ -30,10 +30,12 @@ small change goes straight to [blueprint](/skills/blueprint/); a tiny one is jus
 - **The review checks the brief.** review-pr's brief lens reports each acceptance test as proven,
   untested or missing, and flags what was built but never asked for.
 
-## Side doors <span class="tag tag-soon">coming</span>
+## Side doors
 
-- **spike**: one question blocks the design; answer it with throwaway code, then return.
-- **root-cause**: a bug enters at the build step with a failing reproduction.
+- **[root-cause](/skills/root-cause/)**: a bug found along the way gets its cause proven first,
+  then a regression test and a fix at the source, using prove-build's evidence script.
+- **spike** <span class="tag tag-soon">coming</span>: one question blocks the design; answer it
+  with throwaway code, then return.
 
 ## New skills by email
 

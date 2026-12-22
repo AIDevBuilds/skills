@@ -1,0 +1,174 @@
+---
+title: root-cause
+description: Find the cause of a bug before fixing it, with a command that shows the bug, guesses tested one at a time, a fix at the source and a regression test seen failing first.
+---
+
+import { Tabs, TabItem, Steps, Aside } from '@astrojs/starlight/components';
+import SkillFacts from '../../../components/SkillFacts.astro';
+
+**Finds why something is broken before changing any code, then fixes it once.** It builds one
+command that shows the bug, writes down the likely causes with what each one predicts, tests them
+one at a time, and fixes the bug where the wrong value starts, not where it shows. The fix comes
+with a regression test that was seen failing first.
+
+```text
+/dev:root-cause The invoice print run crashes with KeyError: 'country'
+/dev:root-cause diagnose tests/test_queue.py fails about one run in three
+```
+
+<SkillFacts
+	kind="skill"
+	since="0.16.0"
+	starts="When you run <code>/dev:root-cause</code>, or ask to debug a bug, crash, error or flaky test"
+	reads="the error, stack and logs, recent changes, the code on the failing path, and the tests"
+	writes="a regression test and the fix in your working tree; with <code>diagnose</code>, nothing"
+	needs="<code>python3</code> for the scripts, and your project's own test runner"
+	path="skills/root-cause"
+/>
+
+## When to use it
+
+- **Use it** for a bug you want fixed once, with proof: a crash, a wrong result, a test that
+  fails some of the time, a test that fails only next to other tests.
+- **Use `diagnose`** when you want the cause written up and no code changed, for example to
+  hand to the owner of the code.
+- **Skip it** for a typo or a failing build with an obvious message. Fixing it directly is faster.
+
+<Aside title="Call it by name for small bugs">
+When the cause is visible in the first file Claude reads, Claude usually fixes it straight away
+and the skill does not start. In our tests that fix was right each time, but it came with no
+regression test. Run `/dev:root-cause` when you want the test and the evidence.
+</Aside>
+
+## Example
+
+<Tabs>
+<TabItem label="A crash">
+
+A billing app reads customers from a CRM export. The request:
+
+```text
+/dev:root-cause Fix the bug described in BUG.md.
+```
+
+`BUG.md` says the print run crashes with `KeyError: 'country'` in `format_address`. The quick fix
+is a `.get()` at the crash site, which would print blank countries. The skill read the file and
+the importer first and found the cause two modules away: the new export puts a space after each
+comma, so `csv.DictReader` names the column `" country"`. One probe confirmed it.
+
+It wrote a test that runs a file in the new format through the print run, and recorded the red
+before touching any production code:
+
+```text
+RED: fails on the expected assertion (exit 1, 0.0s)
+```
+
+The fix was one argument in the importer, with `format_address` left alone:
+
+```diff
+-        return {row["id"]: row for row in csv.DictReader(f)}
++        return {row["id"]: row for row in csv.DictReader(f, skipinitialspace=True)}
+```
+
+The undo check then put the importer back and saw the test fail again. It suggested, without
+adding it, that the importer could fail with a clear message when an expected column is missing.
+
+</TabItem>
+<TabItem label="A flaky test">
+
+```text
+/dev:root-cause Fix the bug described in BUG.md.
+```
+
+The test for a background payment worker failed some of the time. The skill measured it first:
+
+```text
+python3 run_n.py -n 50 -- python3 -m unittest tests.test_queue
+18 of 50 runs failed (36%)
+```
+
+The worker waits a random 0 to 70 ms; the test slept a fixed 50 ms. Instead of a longer sleep,
+which only makes the failure rarer, `submit` now returns its thread and the test joins it. The
+same 50 runs afterwards: 0 failures.
+
+</TabItem>
+<TabItem label="Without the skill">
+
+The same bugs, same model, plugin off.
+
+Claude found the right cause each time, and the fixes were sound: the importer trimmed the
+spaces, the flaky test stopped sleeping. **No run wrote a test for the bug**, so nothing stops
+it coming back, and nothing showed the fix was what made the difference.
+
+| | With `root-cause` | Without |
+|---|---|---|
+| Regression test for the bug | every run | none |
+| Test seen failing before the fix | recorded by script | - |
+| Test fails again with the fix taken out | checked by script | not checked |
+| Flaky test: failure rate before and after | measured, same N | measured |
+| Causes considered, and how each was tested | in the reply | not shown |
+
+</TabItem>
+</Tabs>
+
+## How it works
+
+<Steps>
+
+1. **Reads everything first**: the whole error and stack, the logs around it, and what changed
+   when it started. Secrets in anything it shows are masked; it never opens credential files.
+
+2. **Builds a loop**: one command that shows the bug, quick and the same every run. A failing
+   test is best, then a script, a curl call or a CLI run. A flaky bug gets its failure rate
+   measured. With no way to show the bug, it stops and says what is missing.
+
+3. **Shrinks the case** until everything left is needed for the bug to show.
+
+4. **Writes the guesses down**: three to five causes, most likely first, each with what a probe
+   will show if it is right. When the case names the cause outright, one is enough.
+
+5. **Tests them one at a time**: tracing the wrong value back to where it starts, logging at
+   each layer boundary, comparing with a path that works, or a debugger. Temporary logs carry one
+   tag so none are left behind. Three disproved guesses or three reverted fixes means stop and
+   ask: the problem may be in the design. `diagnose` ends here.
+
+6. **Regression test, then the fix**: using [prove-build](/skills/prove-build/)'s evidence
+   script, the test is recorded failing on the symptom, the fix goes in at the source, then the
+   test, the suite and the undo check pass. A flaky bug is proven by its rate going to zero over
+   the same number of runs.
+
+7. **Cleans up and reports**: removes tagged logs and throwaway scripts, reruns the suite, and
+   reports the cause in one sentence, the guesses and their results, the evidence table, the
+   files changed and a commit message that names the cause.
+
+</Steps>
+
+## Reference
+
+| Argument | Meaning |
+|---|---|
+| a bug report, error or failing test | The bug to find. An issue reference (`#12`) is read with `gh`. |
+| `diagnose` | Stop once the cause is proven and written up; change no code. |
+| nothing | Use the conversation. |
+
+**Scripts.** Run from your repository root:
+
+```bash
+R=<plugin>/skills/root-cause/scripts
+python3 $R/run_n.py -n 50 -- python3 -m pytest tests/test_queue.py      # failure rate
+python3 $R/find_polluter.py --target tests/test_report.py \
+  --cmd "python3 -m pytest -p no:randomly {tests}" \
+  --candidates-file tests-before.txt                                   # which test breaks it
+```
+
+`run_n.py` prints one mark per run (`.` pass, `F` fail, `T` timeout) and the rate; `--stop-on-fail`
+stops at the first failure. `find_polluter.py` runs the target after halves of the tests that ran
+before it (`--candidates` or one per line in `--candidates-file`) until one test is left that
+makes it fail.
+
+**Stack guides**, loaded only when the repo uses the framework: Next.js (server or client, the
+dev MCP endpoint, hydration errors, caching), NestJS (the dependency-injection errors and
+`NEST_DEBUG`), FastAPI (dependency overrides, blocking calls in `async def`, validation errors).
+
+**Pairs with** [prove-build](/skills/prove-build/) for the regression test, and the
+[fail-first](/hooks/fail-first/) hook, which blocks the fix until a test has failed.
