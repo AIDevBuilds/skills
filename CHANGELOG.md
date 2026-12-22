@@ -4,6 +4,14 @@ One entry per release, per plugin. Newest first. Format: [Keep a Changelog](http
 
 ## dev
 
+### 0.18.0 (2026-12-22)
+- New skill `break-it`, run with `/break-it`; it never starts by itself. It tries to break a change and reports only breaks a run shows:
+  - **Plan:** `scripts/trees.py plan` counts changed lines since the merge base, uncommitted and untracked files included. One adversary (inputs) under 50 lines, three (inputs, callers, failures) above, plus security when the change touches auth, tokens, SQL, shell calls, parsing or uploads.
+  - **Trees:** `trees.py create` snapshots the change as a commit without touching your index or working tree, and adds one worktree per adversary in the system temp folder, with dependency folders linked in.
+  - **Proof:** `trees.py run` reruns each claimed break in a fresh tree, then on the base commit, and keeps the repro and output as evidence. A break counts only when it fails again and breaks the intent, the brief, a test or a caller; what none of them speak to is listed as a question.
+  - **Report:** breaks by severity with command and output, what was already there, what is outside the intent, and what was dropped and why. `trees.py remove` deletes only the trees it made. Fixes nothing.
+- New agent `adversary`: one lens per agent, works only inside its own worktree, no network or real accounts, at most five breaks, each with a command and its output.
+
 ### 0.17.0 (2026-12-22)
 - New hook `shell-safety`, on by default. It checks every shell command before it runs and blocks:
   - **Secrets (S01-S23):** a command that names a credential file: `.env` files, SSH private keys, `~/.aws/`, `~/.gnupg/`, kubeconfig, certificate stores, `.netrc`, `.git-credentials`, `.npmrc`, `.pypirc`, credentials and service-account files, `secrets/` folders, and Docker, GitHub CLI, gcloud, Azure, Vault, Terraform and Claude Code logins. Matched in the text, so interpreter one-liners are caught. Placeholders such as `.env.example` and public keys pass.
