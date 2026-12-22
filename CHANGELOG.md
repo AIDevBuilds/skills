@@ -4,6 +4,13 @@ One entry per release, per plugin. Newest first. Format: [Keep a Changelog](http
 
 ## dev
 
+### 0.19.1 (2026-12-22)
+- `fail-first` misread some test runs. Fixed:
+  - pytest import, collection and fixture errors behind a pipe (`pytest | tail`) counted as green. They now count as failed before any assertion, as does a run that prints `collected 0 items / 1 error`, which counted as an empty run.
+  - A syntax error or a missing name counted as a failed assertion when the output held the word "expected" or "assert" (`SyntaxError: expected ':'`, or a quoted source line). Only a runner's own assertion output counts now.
+  - A test command that was not found counted as a failed test, or as green behind a pipe. It now counts as no test run, so the edit is blocked, and the message says why.
+- 8 new tests, 31 in all.
+
 ### 0.19.0 (2026-12-22)
 - New skill `restructure`, run with `/restructure` on a repository, a folder or an area. It finds the module worth reshaping and changes no code:
   - **Measure:** `scripts/survey.py hotspots` lists the files changed most, the groups that keep changing together and thin files; `survey.py evidence` gives the commits, importers and tests of one group. Merge commits, the first commit and commits over 40 source files are ignored.

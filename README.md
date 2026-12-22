@@ -19,7 +19,7 @@ Each skill and hook has a page with a real example at [skills.aidevbuilds.com](h
 
 | Plugin | What it holds | Status |
 |---|---|---|
-| `dev` | Skills and hooks for everyday software work: pull requests, releases, commits, reviews, design before code, test-first building, debugging, restructuring, git and shell safety | 0.19.0 |
+| `dev` | Skills and hooks for everyday software work: pull requests, releases, commits, reviews, design before code, test-first building, debugging, restructuring, git and shell safety | 0.19.1 |
 | `writing` | Checks for technical writing: AI tells, grounding, finding the right term | planned |
 | `agent-kit` | Tools for building and testing your own agents and skills | planned |
 | `content-pipeline` | Listed, not copied: a full blog and YouTube content pipeline ([repo](https://github.com/AIDevBuilds/claude-content-pipeline)). The skills need a clone, its `./setup.sh` and your own `config.json` | 0.4.0 |
