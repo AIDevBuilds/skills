@@ -23,7 +23,8 @@ sidebar:
 
 [git-safety](/hooks/git-safety/) checks every shell command Claude runs. Force pushes, discarded
 work, skipped hooks, disabled signing and git settings that run hidden programs are stopped
-before they run, with the safer way named.
+before they run, with the safer way named. [shell-safety](/hooks/shell-safety/) does the same for
+secret reads, deletes outside the project and downloaded scripts piped to a shell.
 
 ## For agents that run without you
 

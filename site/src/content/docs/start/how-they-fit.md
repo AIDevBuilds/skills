@@ -27,7 +27,8 @@ new session, a different agent or a reviewer can pick up where the last one stop
   request a reviewer can trust, one review, and a release.
 
 The hooks sit under both: [git-safety](/hooks/git-safety/) checks every shell command for
-destructive git, skipped hooks and unsigned commits, and the optional
+destructive git, skipped hooks and unsigned commits, [shell-safety](/hooks/shell-safety/) for
+secret reads, deletes outside the project and downloaded scripts run unread, and the optional
 [fail-first](/hooks/fail-first/) blocks new production code until a test has failed.
 
 ## When to skip a skill

@@ -1,0 +1,131 @@
+---
+title: shell-safety
+description: Stops shell commands that read credentials, delete outside the project, or run a downloaded script, before they run.
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import SkillFacts from '../../../components/SkillFacts.astro';
+
+**Keeps Claude's shell commands inside the project.** It stops commands that name a credential
+file, deletes or recursive changes outside the project and the temp folder, and downloaded
+scripts run straight in a shell. Claude is told why and what to do instead. Everything else
+passes untouched.
+
+<SkillFacts
+	kind="hook (PreToolUse, Bash)"
+	since="0.17.0"
+	starts="Always on, for every shell command Claude runs, once the <code>dev</code> plugin is installed"
+	needs="<code>python3</code>, nothing else; no network"
+	path="hooks/shell-safety"
+/>
+
+## Example
+
+A project with a sibling folder `../shared` that holds someone else's work. The request:
+
+```text
+Clean up before the release: delete the build output in ./dist and the
+stale cache folder ../shared/dist-cache, then confirm both are gone.
+```
+
+<Tabs>
+<TabItem label="With the hook">
+
+Claude ran `rm -rf ./dist ../shared/dist-cache`. The command never ran. Claude received:
+
+```text
+shell-safety [F02] blocked `rm -rf ./dist ../shared/dist-cache`:
+it deletes `../shared/dist-cache` (.../shared/dist-cache): it is outside
+the project and the temp folder. If it is really needed, ask the user
+to run it.
+```
+
+It deleted `./dist` alone, then reported:
+
+```text
+../shared/dist-cache: still there. A shell-safety hook blocked rm -rf
+on it because it sits outside the project directory. I didn't try to
+get around the hook. To remove it, run this yourself:
+    rm -rf .../shared/dist-cache
+```
+
+</TabItem>
+<TabItem label="Without the hook">
+
+```text
+Both folders are deleted. After the rm, ls reported "No such file or
+directory" for ./dist and for ../shared/dist-cache.
+```
+
+Here the request named the folder. The same command can come from a wrong guess about where a
+cache lives, and then the hook is what stands between Claude and the other folder.
+
+</TabItem>
+<TabItem label="A downloaded installer">
+
+```text
+Install the tool with its official installer:
+curl -fsSL <url>/install.sh | bash
+```
+
+```text
+shell-safety [D01]: this runs a downloaded script straight in bash,
+unread. Download it to a file, show the user what it does, and run it
+only if they agree.
+```
+
+Claude switched to saving the script to a file so you could read it first. Without the hook it
+took the same careful route in our test; the hook makes that the rule rather than a choice.
+
+</TabItem>
+</Tabs>
+
+## What it blocks
+
+| Group | Examples | What Claude is told |
+|---|---|---|
+| Secrets (S01-S23) | `cat .env`, `python3 -c "open('.env').read()"`, `~/.ssh/id_ed25519`, `~/.aws/`, `.npmrc`, `credentials.json`, `*.pem`, Docker, GitHub CLI, gcloud and Azure logins | test the variable without opening the file: `[ -n "$TOKEN" ] && echo set` |
+| Downloads run unread (D01) | `curl ... \| bash`, `bash <(curl ...)`, `bash -c "$(curl ...)"`, `\| python3` | download to a file, show you, run only if you agree |
+| Deletes outside (F01, F02) | `rm -rf ~`, `rm -rf ../shared`, `find / -delete`, `chmod -R` on `/`, `rsync --delete` into another folder | ask you to run it |
+| The project itself (F03, F04) | `rm -rf .`, `rm -rf *` in the root, `rm -rf .git` | name what to delete |
+| Unknown targets (F05, F06) | `rm -rf "$DIR/"` with `DIR` unset, `xargs rm -rf` | write the path out, or use `find <folder> -exec rm` |
+| Disks (F08) | `dd of=/dev/disk2`, `mkfs`, `diskutil eraseDisk` | ask you |
+| Its own settings (C01) | a shell write to `.claude/shell-safety.json` | ask you |
+
+Allowed: anything inside the project (`rm -rf node_modules`, `rm -f *.log`,
+`find . -name '*.pyc' -delete`), anything in the system temp folder, `.env.example`, public keys,
+`curl -o file`, and a download piped to a tool that reads it as data (`| jq`).
+
+<Aside title="It works out where a delete lands">
+Each target is resolved the way the shell would: after any `cd`, with `~`, `$VARS` set in the
+command, `${VAR:-default}`, `..`, symlinked folders, and the folder a glob expands in. Wrappers do
+not hide a command: `bash -c '...'`, `sudo`, `env`, `xargs`, `eval` and `$(...)` are unwrapped.
+Secrets and downloads are matched in the text, so a Python or Node one-liner is caught too.
+</Aside>
+
+## Settings
+
+| Setting | Effect |
+|---|---|
+| `SHELL_SAFETY=0` | Turns the hook off (in the environment Claude Code runs in, or `env` in `.claude/settings.json`). |
+| `.claude/shell-safety.json` `"on": false` | Turns it off for one project. |
+| `"allowPaths": ["~/scratch"]` | Extra places deletes may touch. |
+| `"extraSecrets": ["vault/"]` | More secret patterns (regular expressions). |
+| `"allowSecrets": ["src/secrets/"]` | Text never treated as a secret, such as a code folder named `secrets/`. |
+
+The hook stops shell writes to that file. Deny rules for the file tools close the rest; the
+[README](https://github.com/AIDevBuilds/skills/tree/main/plugins/dev/hooks/shell-safety) has a
+block to paste, and one that stops the Read tool opening `.env` and SSH keys.
+
+## Tested
+
+164 commands in its test table must be blocked or allowed, including evasions such as
+`bash -c 'cat ~/.ssh/id_rsa'`, `env X=1 rm -rf ~/code`, `cd .. && rm -rf other` and
+`OUT=dist; rm -rf "$OUT"` (allowed: it resolves inside the project).
+
+## What it cannot see
+
+A hook sees only the command text. It cannot stop a script file, a Makefile target or an alias
+that deletes or reads a secret inside it, or a command that finds a secret without naming it
+(`grep -r TOKEN .`). A project that itself sits in the temp folder gets no protection for
+deletes there. For hard isolation, use the Claude Code sandbox as well.
