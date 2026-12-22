@@ -1,6 +1,6 @@
 ---
 name: prove-build
-description: Use when the user asks for TDD, test first, red-green, or a failing test before a fix. Builds one slice at a time at agreed seams: each test seen failing on its assertion, the least code to pass, a check it fails without the change, then refactor on green.
+description: Use when the user asks for TDD, test first, red-green, or a failing test before a fix. Builds one slice at a time at agreed seams, each test seen failing on its assertion, then the least code to pass, a check it fails without the change, and refactor on green.
 ---
 
 # Build it test first, with proof at every step

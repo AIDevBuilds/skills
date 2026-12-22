@@ -4,6 +4,16 @@ One entry per release, per plugin. Newest first. Format: [Keep a Changelog](http
 
 ## dev
 
+### 0.16.0 (2026-12-22)
+- New skill `root-cause`. Run `/root-cause` on a bug report, error or failing test, or `/root-cause diagnose` to stop once the cause is proven and change no code. It finds the cause before any fix:
+  - one command that shows the bug, then the smallest case that still shows it;
+  - three to five written guesses, each with what a probe will show if it is right, tested one at a time; three disproved means stop and ask;
+  - a regression test recorded failing with prove-build's `proof_log.py` before any production change, the fix where the wrong value starts, then green, suite and undo check;
+  - temporary logs carry one tag and are removed before the report.
+- `scripts/run_n.py` measures a failure rate over N runs; a flaky bug is proven fixed by 0 failures over the same N. `scripts/find_polluter.py` bisects the tests that run before a target to find the one that leaves state behind.
+- Guides for Next.js, NestJS and FastAPI, loaded only when the repo uses one.
+- Fixed: the `prove-build` description was not valid YAML (an unquoted `: `). The site build now parses every skill's frontmatter and fails on invalid YAML.
+
 ### 0.15.0 (2026-12-22)
 - New hook `fail-first`, off by default. Turn it on with `FAIL_FIRST=1` or `{"on": true}` in `.claude/fail-first.json`. It records test runs from the hook payloads, never the transcript: the command, red or green, and the failing test ids. Passing runs come from PostToolUse; failing runs come from PostToolUseFailure, whose exit code it reads. Before an edit to a source file:
   - **Blocked:** no test has run yet; or the last run ran no tests; or tests are green and the edit adds a function, a class or a branch, or creates a file.
