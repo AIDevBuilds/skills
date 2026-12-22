@@ -13,7 +13,8 @@ new session, a different agent or a reviewer can pick up where the last one stop
 |---|---|---|
 | `docs/briefs/<slug>.md`: what to build and why, with numbered acceptance tests | [brief](/skills/brief/) | work-orders, blueprint, create-pr, review-pr |
 | `docs/work-orders/<feature>/NN-<slug>.md`: one end-to-end piece, its dependencies and its tests | [work-orders](/skills/work-orders/) | blueprint, create-pr, review-pr |
-| `docs/blueprints/<slug>.md`: the agreed shape of the code (types, signatures, owners) | [blueprint](/skills/blueprint/) | create-pr, review-pr |
+| `docs/blueprints/<slug>.md`: the agreed shape of the code (types, signatures, owners) | [blueprint](/skills/blueprint/) | prove-build, create-pr, review-pr |
+| The evidence report: per slice, red for the right reason, green, suite and undo check | [prove-build](/skills/prove-build/) | you, the pull request |
 | The pull request body: why, what changed, risk, acceptance-test table | [create-pr](/skills/create-pr/) | review-pr, you |
 | `CHANGELOG.md` and the version fields | [release](/skills/release/) | you, your users |
 

@@ -15,7 +15,7 @@ small change goes straight to [blueprint](/skills/blueprint/); a tiny one is jus
 | 1 | [brief](/skills/brief/) | the conversation, written down as `docs/briefs/<slug>.md`: goal, decisions, test seams, numbered acceptance tests, open questions |
 | 2 | [work-orders](/skills/work-orders/) | when the brief is too big for one PR: `docs/work-orders/<feature>/NN-*.md`, each a vertical slice with its dependencies and the tests it owns |
 | 3 | [blueprint](/skills/blueprint/) | when the shape of the code is not obvious: `docs/blueprints/<slug>.md`, two options compared, one agreed, then built to |
-| 4 | prove-build <span class="tag tag-soon">coming</span> | code and tests, written test-first against the acceptance tests |
+| 4 | [prove-build](/skills/prove-build/) | code and tests, built one slice at a time: each test seen failing on its assertion, then passing, then failing again with the change taken out; a report of that evidence |
 | 5 | [review-pr](/skills/review-pr/) with `brief=` | findings, plus an acceptance map: is each test implemented and proven? |
 | 6 | the [ship a change](/workflows/ship-a-change/) workflow | commit, PR, review, release |
 
