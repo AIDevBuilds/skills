@@ -1,0 +1,41 @@
+---
+// Starlight's own site title, followed by the current dev plugin version linking to the changelog.
+// The version is read from plugin.json at build time, so each release updates it with no edit here.
+import Default from '@astrojs/starlight/components/SiteTitle.astro';
+import plugin from '../../../plugins/dev/.claude-plugin/plugin.json';
+---
+
+<div class="title-with-version">
+	<Default {...Astro.props} />
+	<a class="version" href="/changelog/" title="What changed in each release">dev {plugin.version}</a>
+</div>
+
+<style>
+	.title-with-version {
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+		min-width: 0;
+	}
+	.version {
+		flex-shrink: 0;
+		padding: 0.1rem 0.55rem;
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: 999px;
+		font-size: var(--sl-text-xs);
+		font-weight: 600;
+		color: var(--sl-color-gray-2);
+		text-decoration: none;
+		white-space: nowrap;
+	}
+	.version:hover {
+		border-color: var(--sl-color-text-accent);
+		color: var(--sl-color-text-accent);
+	}
+	/* On phones the title needs the room; the changelog is in the menu. */
+	@media (max-width: 34rem) {
+		.version {
+			display: none;
+		}
+	}
+</style>

@@ -15,12 +15,14 @@ export default defineConfig({
 			logo: { src: './src/assets/logo.png', alt: 'AIDevBuilds' },
 			favicon: '/favicon.png',
 			customCss: ['./src/styles/brand.css'],
-			components: { Footer: './src/components/Footer.astro' },
+			components: {
+				Footer: './src/components/Footer.astro',
+				SiteTitle: './src/components/SiteTitle.astro',
+			},
 			social: [
 				{ icon: 'github', label: 'GitHub', href: 'https://github.com/AIDevBuilds/skills' },
 				{ icon: 'external', label: 'AIDevBuilds', href: 'https://aidevbuilds.com' },
 			],
-			editLink: { baseUrl: 'https://github.com/AIDevBuilds/skills/edit/main/site/' },
 			lastUpdated: true,
 			sidebar: [
 				{
