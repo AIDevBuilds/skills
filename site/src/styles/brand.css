@@ -175,11 +175,3 @@ a.sl-link-button.primary {
 .pagination-links a[rel='prev']:hover svg { transform: translateX(-3px); }
 .pagination-links a[rel='next']:hover svg { transform: translateX(3px); }
 
-/* The edit link above them: quieter, violet on hover. */
-.sl-container a[href*='/edit/'] {
-	font-size: 0.85rem;
-	color: var(--sl-color-gray-3);
-}
-.sl-container a[href*='/edit/']:hover {
-	color: var(--sl-color-text-accent);
-}
