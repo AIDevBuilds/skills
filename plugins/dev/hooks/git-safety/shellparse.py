@@ -7,7 +7,7 @@ What it handles: `;`, `&&`, `||`, `|`, `&`, newlines and parentheses as separato
 redirections (`> file`, `2>&1`) dropped; `$(...)` and backticks parsed as commands of
 their own; heredoc bodies dropped, unless they feed a shell, then parsed; leading
 `VAR=value` words split off (kept as the command's environment by `split_with_env`, which also
-carries `export VAR=value` forward to later commands); wrappers unwrapped (sudo, doas, env, command, builtin, exec,
+carries `export VAR=value` and a bare `VAR=value` forward to later commands); wrappers unwrapped (sudo, doas, env, command, builtin, exec,
 nohup, time, nice, timeout, xargs, eval, and `bash|sh|zsh|dash|ksh -c '...'`).
 What it does not: run anything, expand variables, or see inside scripts and aliases.
 """
@@ -173,6 +173,9 @@ def split_with_env(text: str, depth: int = 0,
         result.extend(split_with_env(match.group(1) or match.group(2) or "", depth + 1, env))
     for seg in _segments(_tokens(text)):
         found = _unwrap(seg, depth, env)
+        if not found and seg and all(_ASSIGN.match(w) for w in seg):
+            for w in seg:  # `OUT=dist; rm -rf "$OUT"`: a shell variable for later commands
+                _assign(env, w)
         result.extend(found)
         for cmd_env, argv in found:
             if argv and argv[0] in {"export", "declare", "typeset"}:

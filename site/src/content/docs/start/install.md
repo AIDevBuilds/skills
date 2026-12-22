@@ -48,4 +48,4 @@ See the [changelog](/changelog/) for what changed in each version.
 - A skill runs only when you call it, or when you ask for what it does in plain words (for
   example "commit this" starts `smart-commit`).
 - Each hook has its own off switch, listed on its page: [git-safety](/hooks/git-safety/),
-  [pr-review-reminder](/hooks/pr-review-reminder/).
+  [shell-safety](/hooks/shell-safety/), [pr-review-reminder](/hooks/pr-review-reminder/).

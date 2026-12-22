@@ -4,6 +4,16 @@ One entry per release, per plugin. Newest first. Format: [Keep a Changelog](http
 
 ## dev
 
+### 0.17.0 (2026-12-22)
+- New hook `shell-safety`, on by default. It checks every shell command before it runs and blocks:
+  - **Secrets (S01-S23):** a command that names a credential file: `.env` files, SSH private keys, `~/.aws/`, `~/.gnupg/`, kubeconfig, certificate stores, `.netrc`, `.git-credentials`, `.npmrc`, `.pypirc`, credentials and service-account files, `secrets/` folders, and Docker, GitHub CLI, gcloud, Azure, Vault, Terraform and Claude Code logins. Matched in the text, so interpreter one-liners are caught. Placeholders such as `.env.example` and public keys pass.
+  - **Downloads run unread (D01):** `curl ... | bash`, `bash <(curl ...)`, `bash -c "$(curl ...)"`, and pipes into an interpreter reading code from the input. `| jq` and `| python3 -m json.tool` pass.
+  - **Deletes (F01-F07):** `rm`, `unlink`, `shred`, `find -delete`, `find -exec rm`, `rsync --delete` and `chmod`/`chown`/`chgrp -R` outside the project and the system temp folder; the project root, everything in it, or `.git` (`*.lock` files pass); targets that cannot be worked out (an unset variable, `$(...)`, `xargs rm`).
+  - **Disks (F08):** `dd` to a device, `mkfs`, `diskutil` erase, redirects to a disk device.
+  - **Its own settings (C01):** shell writes to `.claude/shell-safety.json`.
+- Targets are resolved the way the shell would: after `cd`, with `~`, variables set in the command, `${VAR:-default}`, `..`, symlinked folders and glob folders. `SHELL_SAFETY=0` turns it off; `.claude/shell-safety.json` turns it off per project, allows more paths, or adds and removes secret patterns.
+- `git-safety`'s command parser now carries a bare `VAR=value` forward to later commands, as it already did for `export`. Both hooks share the parser file.
+
 ### 0.16.0 (2026-12-22)
 - New skill `root-cause`. Run `/root-cause` on a bug report, error or failing test, or `/root-cause diagnose` to stop once the cause is proven and change no code. It finds the cause before any fix:
   - one command that shows the bug, then the smallest case that still shows it;
