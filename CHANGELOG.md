@@ -4,6 +4,14 @@ One entry per release, per plugin. Newest first. Format: [Keep a Changelog](http
 
 ## dev
 
+### 0.20.0 (2026-12-22)
+- New skill `walkthrough`. It starts by itself on "how does this work" and "where should this live" questions, or with `/walkthrough`, and changes no code:
+  - **Explain:** follows the path from its entry point, compares docs with code, and lists what a reader would guess wrong and what the code does not settle.
+  - **Check:** `scripts/explain.py check` confirms that the named text is on every cited line; a moved line is corrected, a wrong one blocks the write.
+  - **`trace`:** `scripts/trace.py` runs one existing test and lists the repository's functions it called (Python in order of first call, Node with counts); those steps are marked "seen running".
+  - **`report`:** a static HTML page with the flow drawn between the parts, in the system temp folder (no scripts, no network).
+  - **`save`:** `docs/explanations/<slug>.md`, stamped with its commit; `explain.py stale` tells whether the files it cites have changed since.
+
 ### 0.19.0 (2026-12-22)
 - New skill `restructure`, run with `/restructure` on a repository, a folder or an area. It finds the module worth reshaping and changes no code:
   - **Measure:** `scripts/survey.py hotspots` lists the files changed most, the groups that keep changing together and thin files; `survey.py evidence` gives the commits, importers and tests of one group. Merge commits, the first commit and commits over 40 source files are ignored.
