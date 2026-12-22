@@ -92,6 +92,40 @@ class JudgeGreen(unittest.TestCase):
         self.assertFalse(pl.judge_green(1, "1 failed")[0])
         self.assertFalse(pl.judge_green(0, PYTEST_NONE)[0])
 
+    def test_error_hidden_by_a_pipe_is_not_green(self):
+        for out in ["1 error in 0.05s", "=============== 1 error in 0.03s ===============",
+                    "2 passed, 1 warning, 2 errors in 62.10s (0:01:02)", PYTEST_IMPORT,
+                    "collected 0 items / 1 error\n" + PYTEST_IMPORT]:
+            ok, why = pl.judge_green(0, out)
+            self.assertFalse(ok, out)
+            self.assertIn("pipe", why, out)
+
+    def test_failure_hidden_by_a_pipe_is_not_green(self):
+        for out in [PYTEST_ASSERT, "1 failed, 2 passed in 0.03s", "=== 1 failed, 1 error in 0.10s ===",
+                    "Ran 2 tests in 0.001s\n\nFAILED (failures=1)", "FAILED (errors=1)",
+                    "FAILED (failures=1, errors=2)", VITEST_ASSERT, "      Tests  1 failed | 2 passed (3)",
+                    "Tests:       1 failed, 2 passed, 3 total", "Test Suites: 1 failed, 1 total\nTests:       0 total",
+                    GO_ASSERT, GO_UNDEFINED, "FAIL", "test result: FAILED. 1 passed; 1 failed; 0 ignored"]:
+            ok, why = pl.judge_green(0, out)
+            self.assertFalse(ok, out)
+            self.assertIn("pipe", why, out)
+
+    def test_missing_runner_hidden_by_a_pipe_is_not_green(self):
+        for out in ["zsh:1: command not found: pytest", "bash: line 1: pytest: command not found\n",
+                    "sh: 1: pytest: not found", "/usr/bin/python3: No module named pytest"]:
+            ok, why = pl.judge_green(0, out)
+            self.assertFalse(ok, out)
+            self.assertIn("not found", why)
+
+    def test_passing_output_that_mentions_failures_is_green(self):
+        for out in ["2 failed logins blocked\n3 passed in 0.01s", "fixed 2 errors in 3s\n3 passed in 0.01s",
+                    "3 passed, 1 xfailed in 0.02s", "Tests:       3 passed, 3 total",
+                    " Test Files  1 passed (1)\n      Tests  3 passed (3)", "ok  \tshop\t0.1s",
+                    "Ran 3 tests in 0.001s\n\nOK (expected failures=1)",
+                    "bash: line 1: nvm: command not found\n3 passed in 0.01s",
+                    "test result: ok. 3 passed; 0 failed; 0 ignored"]:
+            self.assertTrue(pl.judge_green(0, out)[0], out)
+
 
 class Excerpt(unittest.TestCase):
     def test_excerpt_centres_on_the_anchor(self):
@@ -211,6 +245,16 @@ class Loop(unittest.TestCase):
         with scratch_repo():
             self.assertEqual(call("red", "9", "--expect", "x", "--", *CHECK)[0], 2)
             self.assertEqual(call("green", "1")[0], 2)
+
+    def test_green_through_a_pipe_reads_the_output(self):
+        with scratch_repo():
+            call("start", "1", "--name", "piped")
+            code, out = call("green", "1", "--", "sh", "-c", "(echo '1 error in 0.05s'; exit 2) | tail -1")
+            self.assertEqual(code, 1, out)
+            self.assertIn("NOT GREEN", out)
+            self.assertIn("| 1 | piped | - | NO |", call("report")[1])
+            code, out = call("green", "1", "--", "sh", "-c", "echo '3 passed in 0.05s' | tail -1")
+            self.assertEqual(code, 0, out)
 
     def test_command_as_one_string_is_split(self):
         with scratch_repo() as root:

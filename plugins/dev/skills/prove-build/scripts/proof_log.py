@@ -3,7 +3,8 @@
 
   proof_log.py start <slice> --name "what it adds"       checkpoint the tree before the slice
   proof_log.py red <slice> --expect TEXT [...] -- CMD     run CMD; RED only if it fails for the right reason
-  proof_log.py green <slice> [--label suite] -- CMD       run CMD; GREEN only if it passes and tests ran
+  proof_log.py green <slice> [--label suite] -- CMD       run CMD; GREEN only if it passes, tests ran and
+                                                          the output reports no failure
   proof_log.py undo-check <slice> --files F [...] -- CMD  put F back as they were at `start`, run CMD,
                                                           restore F; the test must fail again
   proof_log.py report [--json]                            evidence table for every slice
@@ -45,6 +46,22 @@ NO_TESTS = [
     r"no tests ran", r"collected 0 items", r"No test files found", r"No tests found",
     r"no tests to run", r"\[no test files\]", r"running 0 tests", r"\bRan 0 tests\b",
 ]
+# Summary lines that report a failure or an error although the command exited 0, which happens when a
+# pipe (`| tail`) or `|| true` hides the exit code. Anchored to each runner's own summary, so a
+# passing test that prints "2 failed logins" stays green.
+HIDDEN_FAILURES = [
+    r"(?m)^=*\s*(?:\d+ [a-z ]+, )*[1-9]\d* (?:failed|errors?)(?:, \d+ [a-z ]+)* in \d[\d.]*s\b",  # pytest
+    r"\b[1-9]\d* errors? during collection\b",                                # pytest
+    r"(?m)^FAILED \((?:failures|errors|unexpected successes)=[1-9]\d*",        # unittest
+    r"(?m)^\s*(?:Tests|Test Files|Test Suites):?\s+[1-9]\d* failed\b",         # jest, vitest
+    r"(?m)^\s+[1-9]\d* failing\b",                                            # mocha
+    r"(?m)^test result: FAILED",                                               # cargo
+    r"(?m)^--- FAIL: \S+", r"(?m)^FAIL(?=\t|$)",                               # go
+]
+# What the shell or Python prints when the test runner itself is missing.
+NOT_FOUND = re.compile(r"command not found(?:: \S+)?$|^\S*sh: (?:\d+: )?\S+: not found$|"
+                       r"^\S*python[\d.]*(?:\.exe)?: No module named \S+$")
+ANSI = re.compile(r"\x1b\[[0-9;]*m")
 EXCERPT_LINES = 14
 
 
@@ -133,6 +150,14 @@ def judge_red(code: int, out: str, expect: list[str]) -> tuple[bool, str]:
 def judge_green(code: int, out: str) -> tuple[bool, str]:
     if code != 0:
         return False, f"the command failed (exit {code})"
+    out = ANSI.sub("", out)
+    hidden = first(HIDDEN_FAILURES, out)
+    if hidden:
+        return False, (f"exit 0, but the output reports {hidden.strip('= ')!r}: a pipe or `|| true` hid the "
+                       "exit code; run the test command without it")
+    lines = [l.strip() for l in out.splitlines() if l.strip()]
+    if lines and all(NOT_FOUND.search(l) for l in lines):
+        return False, "exit 0, but the test command was not found, so no test ran"
     if first(NO_TESTS, out):
         return False, "exit 0 but no test ran: check the path or the filter"
     return True, "passes"
