@@ -4,6 +4,10 @@ One entry per release, per plugin. Newest first. Format: [Keep a Changelog](http
 
 ## dev
 
+### 0.19.2 (2026-12-22)
+- `prove-build`: `proof_log.py green` accepted a failing run when a pipe or `|| true` hid its exit code (`bash -c "pytest | tail"`). It now also reads the runner's summary (pytest, unittest, Jest, Vitest, Mocha, Go, Cargo) and says NOT GREEN when that reports a failure or an error, or when the test command was not found.
+- 5 new tests, 24 in all.
+
 ### 0.19.1 (2026-12-22)
 - `fail-first` misread some test runs. Fixed:
   - pytest import, collection and fixture errors behind a pipe (`pytest | tail`) counted as green. They now count as failed before any assertion, as does a run that prints `collected 0 items / 1 error`, which counted as an empty run.
