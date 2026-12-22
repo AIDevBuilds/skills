@@ -1,6 +1,6 @@
 {
   "name": "dev",
-  "version": "0.19.2",
+  "version": "0.20.0",
   "description": "Everyday software work: open a pull request, cut a release, write a commit message, review a PR, write a brief of what was agreed, split it into work orders, agree the shape of a change before coding it, and stop destructive git commands. Every write waits for your approval.",
   "author": { "name": "AIDevBuilds" },
   "repository": "https://github.com/AIDevBuilds/skills",

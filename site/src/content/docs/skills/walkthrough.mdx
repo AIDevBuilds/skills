@@ -1,0 +1,201 @@
+---
+title: walkthrough
+description: Explains how a part of a codebase works, or where new code should live, from code it has read. A script checks every line reference. Can save the page, draw the flow, or confirm the steps with a test run.
+---
+
+import { Tabs, TabItem, Steps, Aside } from '@astrojs/starlight/components';
+import SkillFacts from '../../../components/SkillFacts.astro';
+
+**Explains how a part of the code works, with references that hold.** It follows the path from its
+entry point to its end, compares what the docs claim with what the code does, and lists what a
+reader would guess wrong. Before you see the answer, a script checks that every `file:line` in it
+points at the right line.
+
+```text
+How does auth work in this app?
+Where should a new export job live?
+/dev:walkthrough How does auth work? trace report save
+```
+
+<SkillFacts
+	kind="skill"
+	since="0.20.0"
+	starts="By itself on &quot;how does this work&quot; and &quot;where should this live&quot; questions, or with <code>/dev:walkthrough</code>"
+	reads="the files on the path you ask about, their callers, and any page already in <code>docs/explanations/</code>"
+	writes="nothing, unless you add <code>save</code> (a page in <code>docs/explanations/</code>) or <code>report</code> (an HTML page in the system temp folder)"
+	needs="<code>python3</code> and <code>git</code>"
+	path="skills/walkthrough"
+/>
+
+## When to use it
+
+- **Use it** when you are new to an area, before you change code you did not write, or to leave a
+  page behind for the next person.
+- **Skip it** for one function ("what does this return?"), for a bug's cause
+  ([root-cause](/skills/root-cause/)), and for judging a design
+  ([restructure](/skills/restructure/)).
+
+<Aside title="What it adds over asking directly">
+In our tests a plain question gave a good explanation too, for less money, and found most of the
+same traps. The skill adds references a script has checked, a list of what the code could not
+settle, and the three options: a saved page that knows when it is out of date, a page with the flow
+drawn, and steps confirmed by a real run.
+</Aside>
+
+## Example
+
+A small helpdesk app: 33 source files, a README that is out of date, and one file that looks like
+part of the sign-in but is never called.
+
+<Tabs>
+<TabItem label="Explain">
+
+"How does auth work in this app?", shortened:
+
+```text
+Auth uses signed bearer tokens. POST /login checks the password and
+returns a token. On each later request, middleware turns the token into
+request.user, and a @require decorator on each handler decides whether
+that user gets in.
+
+4. Identify the user: tokens.read checks the signature, expiry and
+   revoked list (helpdesk/auth/tokens.py:20). session.apply then loads
+   the user (helpdesk/middleware/session.py:12). A bad token isn't
+   rejected here; request.user just stays None.
+
+Watch out for
+- The purge job can undo sign-outs: purge_tokens clears the whole
+  revoked list, including tokens that haven't expired
+  (helpdesk/jobs/purge_tokens.py:7).
+- Tokens last 8 hours, not 24: the README (README.md:5) disagrees with
+  the code (helpdesk/auth/tokens.py:11).
+
+Not settled by the code
+- Whether purge_tokens ever runs. Nothing in this repo queues it, so
+  check for an outside scheduler.
+```
+
+</TabItem>
+<TabItem label="Where">
+
+"Where should a new job that exports customers to CSV live?", shortened:
+
+```text
+Put it in a new file, helpdesk/jobs/export_customers.py, next to the
+existing ticket export.
+
+Copy this: helpdesk/jobs/export_tickets.py:7.
+
+What else must know about it
+1. The worker's import, helpdesk/jobs/worker.py:2. Jobs aren't
+   discovered automatically. Without it, the request still succeeds,
+   then the worker hits a KeyError, and the job is already off the
+   queue, so it is lost.
+2. An admin handler, beside start_export in handlers/admin.py:13.
+3. A route, beside helpdesk/routes.py:8.
+
+Tempting wrong place: helpdesk/reports/. It only holds the generic CSV
+formatter.
+```
+
+</TabItem>
+<TabItem label="Trace">
+
+With `trace` it ran one existing test, and each step says whether that run called it:
+
+```text
+Steps marked "seen running" were called during python3 -m unittest
+tests.test_auth.AuthTest.test_signed_in_user_sees_tickets; the others
+were read in the code.
+
+6. Session → Tokens: read checks the signature, then the expiry
+   (read, helpdesk/auth/tokens.py:20) Seen running.
+10. Account → Revoked: For POST /logout, add puts the token on the
+   revoked list (add, helpdesk/auth/revoked.py:11)
+```
+
+Step 10 is unmarked because no test in the app covers signing out.
+
+</TabItem>
+<TabItem label="Out of date">
+
+After the page was saved, the token lifetime was changed to 2 hours. The next question about
+signing in checked the saved page first:
+
+```text
+STALE: 2 of 10 cited files changed since 594bef262:
+  helpdesk/auth/revoked.py
+  helpdesk/auth/tokens.py
+```
+
+The answer gave the new lifetime, said which two statements on the saved page were now wrong, and
+offered to refresh it.
+
+</TabItem>
+<TabItem label="Without it">
+
+Same model, plugin off, the same questions:
+
+| Cost | With `walkthrough` | Without |
+|---|---|---|
+| How does auth work? | $0.39 | $0.30 |
+| Where should the job live? | $0.35 | $0.27 |
+| How a command becomes a printed response, in a 78-file project | $0.82 | $0.53 |
+
+Each is one run, with the same cached start. The skill costs more mainly because it reads more: who
+calls each file, and what the docs claim. Both found the purge problem, the late sign-out, the wrong README and the unused
+file. In the larger project the plain answer explained the path well but listed no traps; the
+skill's answer named five, one of them code that does the opposite of the comment above it.
+
+</TabItem>
+</Tabs>
+
+## How it works
+
+<Steps>
+
+1. **Finds the way in**: a route, a command, a job. If a saved page covers the topic, a script
+   checks whether the files it cites have changed since.
+
+2. **Reads the path** to its end, and checks who calls a file before treating it as part of the
+   flow. Where docs and code disagree, the code wins and you are told.
+
+3. **Traces**, only if you add `trace`: runs the smallest existing test that covers the flow and
+   records which functions it called. It writes no test.
+
+4. **Checks every reference** with a script. A line that has moved is corrected; a wrong one has to
+   be fixed before you see the answer.
+
+5. **Shows it**: the answer first, then the steps, what to watch out for, and what the code does not
+   settle. It changes nothing; a likely bug is named and offered to root-cause.
+
+</Steps>
+
+## Reference
+
+| Argument | Meaning |
+|---|---|
+| a question | What to explain, or what you want to add. |
+| `trace` | Run one existing test and mark the steps it called. |
+| `report` | Also write an HTML page with the flow drawn, in the system temp folder. |
+| `save` | Also write `docs/explanations/<slug>.md`, with the commit it describes. An existing page is replaced only after you say yes. |
+
+**The scripts.** You can run them yourself, from inside the repository:
+
+```bash
+W=<plugin>/skills/walkthrough/scripts
+python3 $W/explain.py check 'src/auth.py:12=read_token'
+python3 $W/explain.py stale docs/explanations/auth.md
+python3 $W/trace.py -- python3 -m unittest tests.test_auth
+```
+
+**What the check proves.** That the named text is on the cited line. It cannot prove that the
+sentence around it is right.
+
+**What a trace can see.** Python and Node commands; for other languages the steps are read only.
+Python gives the order of the calls, Node only their number. It has been tested with `unittest` and
+`node --test`; a test runner that rewrites your code before running it may show fewer functions.
+
+**Large areas.** Past about thirty files, or when you ask for it, two to four read-only agents split
+the reading. It goes deeper and costs more: $3.37 for one question on the 78-file project, against
+$0.82 and $1.27 for two others it read by itself.

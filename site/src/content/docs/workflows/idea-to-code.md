@@ -35,6 +35,8 @@ small change goes straight to [blueprint](/skills/blueprint/); a tiny one is jus
 
 - **[root-cause](/skills/root-cause/)**: a bug found along the way gets its cause proven first,
   then a regression test and a fix at the source, using prove-build's evidence script.
+- **[walkthrough](/skills/walkthrough/)**: before you design a change in code you do not know, it
+  explains the path the change will touch, or names the place new code should go.
 - **[restructure](/skills/restructure/)**: when every small change touches the same files, it
   finds the module worth reshaping and enters at blueprint with the evidence.
 - **spike** <span class="tag tag-soon">coming</span>: one question blocks the design; answer it
