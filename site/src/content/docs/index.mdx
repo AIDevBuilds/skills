@@ -30,6 +30,7 @@ import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
 | [brief](/skills/brief/) | skill | Writes a design conversation down as a brief with numbered acceptance tests; open points stay open |
 | [work-orders](/skills/work-orders/) | skill | Splits a big brief into end-to-end pieces, checked for coverage, cycles and file clashes |
 | [blueprint](/skills/blueprint/) | skill | Compares two shapes for a change, writes down the one you pick, builds to it |
+| [prove-build](/skills/prove-build/) | skill | Builds test first, one slice at a time, with each red, green and undo check run and recorded |
 | [smart-commit](/skills/smart-commit/) | skill | One clean commit: no secrets, unrelated changes split, a message in your repo's style |
 | [create-pr](/skills/create-pr/) | skill | A pull request written for the reviewer, with checks run, risk called and the brief linked |
 | [review-pr](/skills/review-pr/) | skill + agent | A read-only review with evidence for every finding and an acceptance map |
@@ -55,5 +56,5 @@ import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
 	</Card>
 </CardGrid>
 
-<LinkCard title="From idea to working code" description="brief → work-orders → blueprint → review" href="/workflows/idea-to-code/" />
+<LinkCard title="From idea to working code" description="brief → work-orders → blueprint → prove-build → review" href="/workflows/idea-to-code/" />
 <LinkCard title="Ship a change safely" description="smart-commit → create-pr → review-pr → release" href="/workflows/ship-a-change/" />

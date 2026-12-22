@@ -1,0 +1,212 @@
+---
+title: prove-build
+description: Build test first, one slice at a time, with a script that runs and records each red, green and undo check, so the report shows evidence instead of claims.
+---
+
+import { Tabs, TabItem, Steps, Aside } from '@astrojs/starlight/components';
+import SkillFacts from '../../../components/SkillFacts.astro';
+
+**Builds code test first, one small behaviour at a time, and keeps the evidence.** For each slice
+a script checks that the new test fails on its assertion before any production code changes,
+passes after, keeps the suite green, and fails again when the change is taken out. The report at
+the end is the script's table, not a summary written from memory.
+
+```text
+Using TDD, add a member discount to shop/pricing.py ...
+/dev:prove-build docs/work-orders/report-export/02-export-csv.md
+```
+
+<SkillFacts
+	kind="skill"
+	since="0.14.0"
+	starts="When you ask for TDD, test first or red-green, or run <code>/dev:prove-build</code>"
+	reads="a work order, brief or bug report, the code behind each seam, and the existing tests"
+	writes="tests and production code in your working tree; evidence in the system temp folder, never in the repo"
+	needs="<code>python3</code> for the evidence script, and your project's own test runner"
+	path="skills/prove-build"
+/>
+
+## When to use it
+
+- **Use it** for a new behaviour with clear expected results, a bug that should never come back,
+  or a [work order](/skills/work-orders/) whose acceptance tests are already written down.
+- **Skip it** for exploratory code you will throw away, or changes with no behaviour to test (a
+  rename, a dependency bump). Your existing suite covers those.
+
+<Aside title="New to this? Red, green, refactor">
+Write one test for the behaviour you want and watch it fail (**red**). Write the least code that
+makes it pass (**green**). Tidy up while everything stays green (**refactor**). Then the next
+behaviour. Seeing the test fail first is the point: a test you never saw fail may not be testing
+anything.
+</Aside>
+
+## Example
+
+<Tabs>
+<TabItem label="A feature">
+
+A small shop app with two passing tests. The request:
+
+```text
+Using TDD, add a member discount to shop/pricing.py: members get 10% off the subtotal when
+the subtotal is 50 or more; under 50 they pay the subtotal.
+```
+
+The word "TDD" was enough for the skill to start. It wrote one test, ran it through the script,
+and only then changed `total()`:
+
+```text
+RED: fails on the expected assertion (exit 1, 0.0s)
+```
+
+```python
+def test_member_gets_ten_percent_off_at_fifty_or_more(self):
+    self.assertEqual(total([(50.0, 1)], member=True), 45.0)
+    self.assertEqual(total([(40.0, 2)], member=True), 72.0)
+```
+
+The second behaviour, members under 50 paying the subtotal, was already true after the first
+change, so its test never went red. The skill kept it as a guard and said so instead of forcing a
+failure. The reply ended with the script's table:
+
+| Slice | What it adds | Red for the right reason | Green | Suite | Undo check |
+|---|---|---|---|---|---|
+| 1 | member gets 10% off at subtotal >= 50 | yes | yes | yes | yes |
+| 2 | member under 50 pays subtotal (guard) | - | yes | yes | - |
+
+</TabItem>
+<TabItem label="A bug fix">
+
+```text
+/dev:prove-build Customers paying in another currency are sometimes undercharged by a cent:
+converting 10.00 at a rate of 1.0857 gives 10.85 instead of 10.86 (shop/currency.py). Fix it.
+```
+
+`convert()` fetches a live exchange rate over HTTP. The test replaced only that network call and
+wrote the expected value as a literal:
+
+```python
+with mock.patch.object(currency, "fetch_rate", return_value=1.0857):
+    self.assertEqual(currency.convert(10.00, "USD", "EUR"), 10.86)
+```
+
+The fix was one line, `int(...)` to `round(...)`. The reply pasted the script's table and the
+red line:
+
+| Slice | What it adds | Red for the right reason | Green | Suite | Undo check |
+|---|---|---|---|---|---|
+| 1 | convert rounds to nearest cent | yes | yes | yes | yes |
+
+```text
+Red: python3 -m unittest tests.test_currency -k test_rounds_to_nearest_cent_not_down
+     failed with AssertionError: 10.85 != 10.86
+```
+
+It also named what the one test does not cover: `round` rounds exact half cents to even, so if
+the shop needs half-up rounding, `Decimal` is the follow-up. It did not imply the bug class was
+closed.
+
+</TabItem>
+<TabItem label="Without the skill">
+
+The same two requests, same model, plugin off.
+
+**The feature**: Claude wrote five tests at once, then the code. Two of them passed before any
+code changed, so they were never seen failing, and nothing checked that the others needed the
+change. The tests themselves were good, more of them than the skill's run wrote. The difference
+is the order and the proof.
+
+**The bug fix**: Claude fixed the line and ran the two existing tests. **No test for the bug was
+written**, so nothing stops it coming back.
+
+| | With `prove-build` | Without |
+|---|---|---|
+| Test seen failing before the code changed | every slice, recorded | feature: 3 of 5 tests; bug: no test |
+| Failure checked to be the assertion, not an import error | yes | not checked |
+| Test fails again with the change taken out | checked by script | not checked |
+| Evidence in the final reply | the script's table | a description |
+
+</TabItem>
+</Tabs>
+
+## How it works
+
+<Steps>
+
+1. **Finds the work, the seams and the runner**: the acceptance tests to prove, the public places
+   a test drives the code from (agreed with you, or taken from the [brief](/skills/brief/) or
+   [blueprint](/skills/blueprint/)), and the commands for one test and for the suite. A suite
+   that is already failing stops it: no red can be proven on a red suite.
+
+2. **Plans the slices**: one behaviour each, in order. Tests are written one slice at a time,
+   never all first.
+
+3. **Writes one test** at the seam, with a literal expected value, replacing only outside
+   dependencies such as the network or the clock.
+
+4. **Red**: the script runs it. A failure on an import, a missing function or a compile error
+   does not count; the skill adds the smallest stub and runs again, until the failure is the
+   assertion and its text matches.
+
+5. **Green**: the least production code that passes, then the suite.
+
+6. **Undo check**: the script puts the slice's production files back as they were before the
+   slice, runs the test, and restores them. The test must fail again. If it still passes, it
+   does not test the change, and is rewritten.
+
+7. **Refactor on green**, optional, rerunning the suite after each change.
+
+8. **Next slice.** A slice that shows the agreed design was wrong stops and asks.
+
+9. **Report**: the script prints its evidence table and clears its state. The reply pastes the
+   table, then lists guards, anything checked without a test and why, and skipped undo checks.
+
+</Steps>
+
+## Reference
+
+| Argument | Meaning |
+|---|---|
+| work order or brief | `docs/work-orders/<feature>/NN-<slug>.md` or `docs/briefs/<slug>.md`: its acceptance tests are the slices, its `verify` command runs at the end. |
+| bug report | Text or an issue: one slice, the correct result where the bug shows. |
+| nothing | Use the conversation. |
+
+**The evidence script.** The skill runs it from your repository root. You can run it yourself:
+
+```bash
+P=<plugin>/skills/prove-build/scripts/proof_log.py
+python3 $P start 1 --name "member discount"
+python3 $P red 1 --expect "45.0" -- python3 -m unittest tests.test_pricing
+python3 $P green 1 -- python3 -m unittest tests.test_pricing
+python3 $P green 1 --label suite -- python3 -m unittest discover -s tests -t .
+python3 $P undo-check 1 --files shop/pricing.py -- python3 -m unittest tests.test_pricing
+python3 $P reset    # prints the table, then clears
+```
+
+| Result | Means |
+|---|---|
+| RED | failed, on an assertion, with the expected text in the output |
+| NOT RED | passed, no test ran, failed before any assertion (import, setup, compile), or failed with other text |
+| GREEN | exit 0 and at least one test ran |
+| PROVEN | the test fails with the slice's production files undone; they are restored afterwards |
+| NOT PROVEN | the test still passes without the change: it does not test it |
+
+It understands the output of pytest, unittest, Vitest, Jest and Go. State lives in the system temp
+folder, keyed by the repository path. The undo check only touches the files you name and restores
+them byte for byte, keeping copies until the next undo check or reset.
+
+**Seams and mocks.** Tests go through the public interface (a route, an exported function, a
+command). Only outside dependencies are replaced: the network, a third-party service, the clock,
+randomness. When the only way to test is a live service, the skill uses the closest check that
+runs for real and says why, rather than a test that only checks its own mocks.
+
+<Aside type="caution" title="Never">
+Changes production logic before the slice's red is recorded · writes the next test before the
+current slice is green · counts an import or setup error as red · weakens, deletes or skips a test
+to get green · writes the evidence table by hand.
+</Aside>
+
+<Aside title="Coming next">
+An optional hook, `fail-first`, off by default: when switched on, it blocks edits to source files
+until a test is failing, with no model call involved.
+</Aside>

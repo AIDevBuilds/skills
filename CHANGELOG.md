@@ -4,6 +4,16 @@ One entry per release, per plugin. Newest first. Format: [Keep a Changelog](http
 
 ## dev
 
+### 0.14.0 (2026-12-21)
+- New skill `prove-build`. It starts when you ask to build test first or red-green, or with `/prove-build` on a work order, brief or bug report. It builds one vertical slice at a time at seams agreed with you, and `scripts/proof_log.py` runs and records the evidence for each slice:
+  - **red**: the new test fails on its assertion with the expected text. A failure on an import, setup or compile error does not count, and neither does a run where no test ran.
+  - **green**: the same test passes, and the suite stays green.
+  - **undo check**: the slice's production files are put back as they were when the slice started, the test must fail again, and the files are restored byte for byte.
+  - It understands pytest, unittest, Vitest, Jest and Go output.
+- A test that is already green when written is kept only as a guard and reported as such, never forced red by hand. Refactoring happens only on green.
+- The reply ends with the script's own evidence table. Evidence lives in the system temp folder, never in the repo.
+- References for good tests, what to mock (outside dependencies only), and how to run one test per stack (pytest, Vitest, Jest, Go, NestJS, Next.js).
+
 ### 0.13.0 (2026-12-21)
 - New skill `work-orders` (`/work-orders`). Splits a brief, blueprint or plan into small vertical work orders in `docs/work-orders/<feature>/NN-<slug>.md`, each with `depends_on`, planned `files`, a `verify` command and the brief's acceptance tests it owns. `scripts/order_graph.py` checks the split before you see it (every acceptance test owned by exactly one order, no unknown or circular dependencies, no two unordered orders editing the same files), writes an `index.md` with a Mermaid graph, and prints what can start now, what can run at the same time and the longest chain. Wide refactors follow an expand, migrate, contract sequence. GitHub issues only when asked: own repo only, public repos flagged, a content check first, native "blocked by" links and sub-issues of a parent brief issue.
 

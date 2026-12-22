@@ -41,6 +41,7 @@ export default defineConfig({
 						{ label: 'brief', slug: 'skills/brief' },
 						{ label: 'work-orders', slug: 'skills/work-orders' },
 						{ label: 'blueprint', slug: 'skills/blueprint' },
+						{ label: 'prove-build', slug: 'skills/prove-build' },
 					],
 				},
 				{
