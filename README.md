@@ -19,7 +19,7 @@ Each skill and hook has a page with a real example at [skills.aidevbuilds.com](h
 
 | Plugin | What it holds | Status |
 |---|---|---|
-| `dev` | Skills and hooks for everyday software work: pull requests, releases, commits, reviews, design before code, test-first building, git safety | 0.14.0 |
+| `dev` | Skills and hooks for everyday software work: pull requests, releases, commits, reviews, design before code, test-first building, git safety | 0.15.0 |
 | `writing` | Checks for technical writing: AI tells, grounding, finding the right term | planned |
 | `agent-kit` | Tools for building and testing your own agents and skills | planned |
 | `content-pipeline` | Listed, not copied: a full blog and YouTube content pipeline ([repo](https://github.com/AIDevBuilds/claude-content-pipeline)). The skills need a clone, its `./setup.sh` and your own `config.json` | 0.4.0 |
@@ -40,6 +40,7 @@ The table is updated as each shelf ships. See [CHANGELOG.md](CHANGELOG.md).
 | `review-lens` | agent | The read-only reviewer `review-pr` starts (one per lens in `deep` mode); runs on your session's model |
 | `smart-commit` | skill | Scans the staged files for secrets and junk, proposes a split when unrelated changes are staged together, writes a Conventional Commits message in the repo's own style, and commits after you approve. Never bypasses hooks, amends or pushes |
 | `pr-review-reminder` | hook | When `gh pr create` opens a PR, tells Claude the PR number and the review steps to run before handing it over (`review-pr`, then `/security-review`; change with `PR_REVIEW_STEPS`). Silent when no PR was opened. Never blocks. Needs `python3` |
+| `fail-first` | hook | Optional, off by default (`FAIL_FIRST=1` or `.claude/fail-first.json`). Records which tests ran and what they reported, and blocks an edit to a source file when no test has failed yet, or when tests are green and the edit adds a function, a class or a branch. Refactors on green pass; anything it cannot judge gets a note, never a block. Shell writes to source files are blocked in favour of the Edit tool. No model call, no network |
 | `git-safety` | hook | Stops git commands that destroy work or rewrite shared history (force push, `reset --hard`, `clean -f`, `branch -D`, discarding checkouts and more) before they run, and tells Claude the safer way. Also blocks skipping hooks or commit signing (`--no-verify`, `HUSKY=0`, `core.hooksPath`, `commit.gpgsign false`) and git settings that run another program (`GIT_SSH_COMMAND`, `core.pager`, a `!` credential helper). Parses the command, so `bash -c`, chains and `git -C` do not hide a call. `GIT_SAFETY_MODE=strict` also blocks commits and pushes. Needs `python3` |
 
 ```

@@ -4,6 +4,16 @@ One entry per release, per plugin. Newest first. Format: [Keep a Changelog](http
 
 ## dev
 
+### 0.15.0 (2026-12-22)
+- New hook `fail-first`, off by default. Turn it on with `FAIL_FIRST=1` or `{"on": true}` in `.claude/fail-first.json`. It records test runs from the hook payloads, never the transcript: the command, red or green, and the failing test ids. Passing runs come from PostToolUse; failing runs come from PostToolUseFailure, whose exit code it reads. Before an edit to a source file:
+  - **Blocked:** no test has run yet; or the last run ran no tests; or tests are green and the edit adds a function, a class or a branch, or creates a file.
+  - **Allowed:** the last run is red; or tests are green and the edit adds none of those (a refactor).
+  - **Allowed with a note:** the last run failed before any assertion; or the failing tests do not name the file.
+  - It never blocks test files, docs, config, files outside the repo, or anything it cannot judge.
+  - It reads failures from test summary lines even when a pipe hid the exit code.
+- `fail-first` also blocks shell writes to source files (`sed -i`, `perl -i`, redirects, `tee`, inline code that writes files) and points to the Edit tool. No model call, no network. `.claude/fail-first.json` can extend the source, test and ignore patterns.
+- `prove-build` makes production changes with the Edit or Write tool, so fail-first can check them when it is on.
+
 ### 0.14.0 (2026-12-21)
 - New skill `prove-build`. It starts when you ask to build test first or red-green, or with `/prove-build` on a work order, brief or bug report. It builds one vertical slice at a time at seams agreed with you, and `scripts/proof_log.py` runs and records the evidence for each slice:
   - **red**: the new test fails on its assertion with the expected text. A failure on an import, setup or compile error does not count, and neither does a run where no test ran.

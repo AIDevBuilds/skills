@@ -206,7 +206,8 @@ current slice is green · counts an import or setup error as red · weakens, del
 to get green · writes the evidence table by hand.
 </Aside>
 
-<Aside title="Coming next">
-An optional hook, `fail-first`, off by default: when switched on, it blocks edits to source files
-until a test is failing, with no model call involved.
+<Aside title="Make it a rule">
+Turn on the [fail-first](/hooks/fail-first/) hook and Claude cannot write new production code
+before a test has failed, whether or not anyone asked for test first. It is off by default and
+uses no model call.
 </Aside>
