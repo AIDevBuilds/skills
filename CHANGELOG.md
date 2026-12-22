@@ -4,6 +4,14 @@ One entry per release, per plugin. Newest first. Format: [Keep a Changelog](http
 
 ## dev
 
+### 0.19.0 (2026-12-22)
+- New skill `restructure`, run with `/restructure` on a repository, a folder or an area. It finds the module worth reshaping and changes no code:
+  - **Measure:** `scripts/survey.py hotspots` lists the files changed most, the groups that keep changing together and thin files; `survey.py evidence` gives the commits, importers and tests of one group. Merge commits, the first commit and commits over 40 source files are ignored.
+  - **Rank:** at most five candidates. `scripts/report.py` measures each one itself, orders them, and lowers a "strong" candidate its numbers do not support. It writes `report.md` and a static `report.html` (before and after diagrams, no scripts, no network) to the system temp folder. An area with under 30 source files gets the candidates in the chat instead, unless you add `report`.
+  - **Summary for managers:** the report opens with one page in plain words: the problem, the decision needed, who is affected, the options from "do nothing" up, the risks, the measured size, and what still has to be confirmed. The script refuses file names, code and time estimates there, and says that time and cost are not estimated.
+  - **Hand over:** for the one you pick, it settles what callers must see unchanged, the kind of each outside dependency, and which tests are replaced, kept or missing, then gives `blueprint` a hand-over to design from.
+  - Recorded decisions (`docs/adr/` and similar) are read and respected, never written. "No candidate" is a valid result.
+
 ### 0.18.0 (2026-12-22)
 - New skill `break-it`, run with `/break-it`; it never starts by itself. It tries to break a change and reports only breaks a run shows:
   - **Plan:** `scripts/trees.py plan` counts changed lines since the merge base, uncommitted and untracked files included. One adversary (inputs) under 50 lines, three (inputs, callers, failures) above, plus security when the change touches auth, tokens, SQL, shell calls, parsing or uploads.

@@ -46,6 +46,7 @@ export default defineConfig({
 						{ label: 'prove-build', slug: 'skills/prove-build' },
 						{ label: 'break-it', slug: 'skills/break-it' },
 						{ label: 'root-cause', slug: 'skills/root-cause' },
+						{ label: 'restructure', slug: 'skills/restructure' },
 					],
 				},
 				{
