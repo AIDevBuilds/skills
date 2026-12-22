@@ -1,0 +1,209 @@
+---
+title: restructure
+description: Finds where a codebase is hard to change, from its git history and its callers, ranks a few module changes with measured numbers, and takes the one you pick to blueprint. Changes no code.
+---
+
+import { Tabs, TabItem, Steps, Aside } from '@astrojs/starlight/components';
+import SkillFacts from '../../../components/SkillFacts.astro';
+
+**Finds the module worth reshaping, and shows why.** It starts from where the code has really
+been hard to change: files that keep changing together, and callers that all repeat the same
+steps. It ranks a few candidates with numbers a script measured, you pick one, and it settles
+what the design needs before handing over to [blueprint](/skills/blueprint/). It changes no code.
+
+```text
+/dev:restructure
+/dev:restructure the billing code
+```
+
+<SkillFacts
+	kind="skill"
+	since="0.19.0"
+	starts="Only when you run <code>/dev:restructure</code>"
+	reads="git history, import lines, the files that change together, their callers and tests, and recorded decisions such as <code>docs/adr/</code>"
+	writes="nothing in your repo; a markdown and an HTML report, with a one-page summary for managers, in the system temp folder"
+	needs="<code>python3</code> and <code>git</code>"
+	path="skills/restructure"
+/>
+
+## When to use it
+
+- **Use it** when every small change to one area touches the same handful of files, or when you
+  have time to improve the design and want to spend it where it pays.
+- **Skip it** when you already know what to reshape: go straight to
+  [blueprint](/skills/blueprint/). Skip it too in a repository with little history, where the
+  numbers have nothing to work with.
+
+<Aside title="What it adds over asking directly">
+In our test, a plain "what should I restructure?" found the same problem for about half the cost.
+The skill adds what comes after: evidence that a script measured instead of the model, a report
+with a first page a manager can read, an agreed list of what must not change and which tests get replaced, and a hand-over
+that blueprint can design from.
+</Aside>
+
+## Example
+
+A small shop app: 34 source files, 26 commits. A price is worked out by five small files, and four
+callers each run them by hand.
+
+<Tabs>
+<TabItem label="Pick">
+
+```text
+1. One module that prices an order (strong)
+
+Problem: checkout, invoice, refund and quote each run the same five
+pricing steps by hand. shop/invoice.py:10-12 applies tax, then shipping,
+then discount; the other three apply discount, then shipping, then tax.
+
+Measured: 4 files import these pieces, and 10 commits changed two or
+more of them (typically all 5).
+```
+
+It ran both versions to show what that costs: a 55 euro guest order is 71.28 at checkout and
+65.45 on the invoice. It also pointed out where its own numbers were weak: two of the five files
+had only a comment changed in those commits, so the repeated steps were the better evidence.
+
+The repo has a recorded decision that tax rates stay in a file of their own, for the accountant.
+The proposal kept that file separate.
+
+</TabItem>
+<TabItem label="For managers">
+
+The first page of the report, shortened. It has no file names and no code:
+
+```text
+The same order can come to less on the invoice than at checkout.
+
+Decision needed. Agree that the team designs the shared calculation, and
+say whether the checkout total or the invoice total is the right one.
+
+Options
+  Do nothing                    The mismatch stays.
+  Correct the invoice only      The totals agree again, but four copies
+                                remain and can drift apart.
+  One shared price calculation  The totals agree, decided in one place.
+  (recommended)                 The most work of the three.
+
+Time and cost. Not estimated. The team adds this after a design is agreed.
+
+Still to confirm
+  Were invoices with a different total sent to customers? (finance)
+```
+
+It also covers who is affected, what happens if nothing is done, the risks, the measured size and
+how sure the evidence makes it.
+
+</TabItem>
+<TabItem label="Hand-over">
+
+After the pick, shortened:
+
+```text
+Reshape: One module that prices an order
+Goal: checkout, refund and quote get their total from one pricing
+  module, with every total from all four callers unchanged to the cent.
+  A separate later step then makes invoice match checkout.
+Must stay the same: during the move, invoice totals too, including
+  the wrong ones
+Recorded decisions: docs/adr/002-tax-rules-file.md. Tax rates stay in
+  shop/order_tax.py, which contains nothing else.
+Tests:
+  replaced, only once the new surface covers the behaviour:
+    tests/test_order_discount.py (a non-member gets no discount)
+  kept: tests/test_checkout.py
+  missing, to write before moving code: member discount; shipping
+    below 60 and free from 60; current totals of all four callers
+```
+
+Guesses about what must stay the same were marked as guesses, for you to correct.
+
+</TabItem>
+<TabItem label="None">
+
+Run on the app's `mail/` folder, where two files changed together in all 5 commits:
+
+```text
+No module in mail/ is worth reshaping right now, so I'm stopping here.
+
+Order mail pair: the numbers look strong, but every one of the 5 commits
+only edits the two strings, SUBJECT and TEXT. Merging the files would
+save opening a second one-line file, and no logic or caller would get
+simpler.
+```
+
+</TabItem>
+<TabItem label="Without it">
+
+The same app, same model, plugin off, asked to "find where this codebase is hard to change and
+tell me what to restructure". It found the same pricing problem and the same invoice difference,
+kept the tax file separate, and suggested one more small merge.
+
+| | With `restructure` | Without |
+|---|---|---|
+| Main problem found | yes | yes |
+| Numbers | measured by a script | counted by hand, correct here |
+| Report to share | markdown and HTML: a summary page for managers, then the detail with diagrams | the reply |
+| What must not change, and which tests go | settled with you, in the hand-over | test steps suggested |
+| Cost of the survey | $0.95 | $0.43 |
+
+</TabItem>
+</Tabs>
+
+## How it works
+
+<Steps>
+
+1. **Scope and past decisions**: the area you name or the whole repository, and any decision
+   already recorded. It reads those files and never writes one.
+
+2. **Measures**: a script lists the files changed most, the groups that change together, and thin
+   files, from the last 180 days of history.
+
+3. **Reads the clusters**, their callers and their tests. Files that change together for a good
+   reason are set aside, with the reason.
+
+4. **Ranks** at most five candidates. The script measures the evidence for each and lowers a
+   "strong" one that its numbers do not support. The report opens with a one-page summary of the
+   recommended one for people who do not read code.
+
+5. **Shows and asks**: the candidates, the report, one recommendation. You pick one, or none.
+
+6. **Settles what the design needs**: what callers must see unchanged, what is coming next, what
+   kind each outside dependency is, and which tests are replaced, kept or missing.
+
+7. **Hands to blueprint**, which compares two shapes, writes the plan and holds the build to it.
+
+</Steps>
+
+## Reference
+
+| Argument | Meaning |
+|---|---|
+| nothing | The whole repository. |
+| a folder or an area | Only that part, for example `shop/` or "the billing code". |
+| `report` | Write the report even for a small area, for example to share it. |
+| `days=<n>` | How much history to measure; 180 by default. |
+| `pick=<n>` | Continue from a report already made. |
+
+**The scripts.** You can run them yourself, from inside the repository:
+
+```bash
+R=<plugin>/skills/restructure/scripts
+python3 $R/survey.py hotspots --path shop/
+python3 $R/survey.py evidence shop/order_tax.py shop/order_discount.py
+python3 $R/report.py candidates.json
+```
+
+**The report.** `report.md` and `report.html`, in a new folder under the system temp folder. The
+HTML page has before and after diagrams, no scripts, and loads nothing from the network. In an
+area with under 30 source files the candidates come in the chat, unless you add `report`.
+
+**The summary page.** It is written for deciding whether to take the idea further, not as a project
+plan. The script refuses file names, code and time estimates in it; what the repository cannot
+show, such as how many customers were affected, is listed as a question with who could answer.
+Printed or saved as a PDF, it is made to fit the first page.
+
+**What the numbers miss.** Importers are found by file name on import lines, so dynamic imports and
+dependency injection are not counted. Commits that touch more than 40 source files are ignored
+as reformatting. With squashed or very short history, the callers matter more than the counts.
