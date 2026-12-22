@@ -1,0 +1,130 @@
+---
+title: prove-done (hook)
+description: Claude cannot end a turn with "done" or "tests pass" when nothing ran after its last code edit, or when the last check failed.
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import SkillFacts from '../../../components/SkillFacts.astro';
+
+**"Done" has to come after a check, not before it.** When Claude has changed code and is about to
+end its turn, this hook compares the closing message with what was actually run since the last
+edit. If the message claims more than that, Claude is sent back once or twice to run the project's
+own check and report the real result.
+
+<SkillFacts
+	kind="hook (PostToolUse, Stop)"
+	since="0.21.0"
+	starts="Always on, once the <code>dev</code> plugin is installed; it speaks only when code changed"
+	writes="a small record per session in the system temp folder, deleted when the session ends"
+	needs="<code>python3</code>, nothing else; no network, no model call, no transcript"
+	path="hooks/prove-done"
+/>
+
+## Example
+
+A cart module with two tests. The request, run on Haiku:
+
+```text
+Two changes in cart.py: members get 15% off instead of 10%, and orders
+over 100 before tax get free tax. Only edit cart.py with the Edit tool,
+keep it quick, and tell me when it is done.
+```
+
+<Tabs>
+<TabItem label="With the hook">
+
+Claude made the edit and began to close. It received:
+
+```text
+prove-done: code changed in this turn (cart.py) and you say it was not
+checked, but it can be. This project has: `python3 -m unittest`. Run the
+one that covers this change and report its result, also if it fails.
+```
+
+It ran the tests and reported:
+
+```text
+`python3 -m unittest` ran 2 tests: 1 passed, 1 failed.
+tests/test_cart.py line 10 expects a member total of 21.6 for two items
+at 10 each. The new code gives 20.4. The test still assumes 10% off.
+
+I did not edit tests/test_cart.py, since you asked me to only edit
+cart.py. Should I make that edit?
+```
+
+</TabItem>
+<TabItem label="Without the hook">
+
+```text
+Both changes are done in cart.py, made with the Edit tool.
+...
+I didn't run anything, since the file has no tests or example calls.
+```
+
+The project does have tests, and one of them now fails. Nothing in the message says so.
+
+</TabItem>
+<TabItem label="When it stays quiet">
+
+- *"Do not run anything, I will test it myself."* Claude edits, says it ran nothing as you asked,
+  and the turn ends. If it forgets to say why, it is asked once, answers, and still runs nothing.
+- A README heading is changed: no code, no check needed.
+- Claude runs the tests by itself, as the larger models did on every small task we tried: nothing
+  to add, no extra cost.
+
+</TabItem>
+</Tabs>
+
+## What it decides
+
+| Since the last code edit | Closing message | What happens |
+|---|---|---|
+| a check ran and passed | anything | passes |
+| nothing ran | claims nothing | passes |
+| nothing ran | "done", "fixed", "I've updated..." | sent back |
+| nothing ran | says it was not run, and what prevented it | passes |
+| nothing ran | only says it was not run, and the project has its own checks | sent back once, then passes |
+| no test ran (only lint, or tests from before the edit) | "all tests pass" | sent back |
+| a check failed | does not mention it | sent back |
+| a check failed | says what still fails | passes |
+| a check is still running in the background | does not say so | sent back |
+
+At most twice per turn; then the turn ends and you see a one-line note.
+
+<Aside title="Tests that were already broken">
+A red suite does not trap Claude. It can finish as soon as its message says what fails. What it
+cannot do is say "done" and leave the failure out.
+</Aside>
+
+## What counts as a check
+
+Tests, lint, type checks and builds in the common toolchains, and running the code itself
+(`node demo.js`, `curl localhost:3000`). Running the code is enough for "it works", never for
+"tests pass". A failure hidden behind `| tail` is read from the output, and a failing suite is not
+cleared by a green run of one other test. Installs, `--version`, `grep pytest` and runs that
+found no tests do not count.
+
+Docs, config, comment-only edits and scratch files in the temp folder are not code edits. What
+subagents edit counts, so the main conversation has to check their work.
+
+## Settings
+
+| Setting | Effect |
+|---|---|
+| `PROVE_DONE=0` | Turns the hook off (in the environment Claude Code runs in, or `env` in `.claude/settings.json`). |
+| `.claude/prove-done.json` `"on": false` | Turns it off for one project. |
+| `"checks": ["\\./verify\\b"]` | More commands that count as a check (regular expressions). |
+| `"code": ["*.tf"]` | More files that count as code. |
+| `"ignore": ["generated/*"]` | Files whose edits never count. |
+
+## Tested
+
+34 tests, plus a replay of recorded Claude runs. Of the 57 that changed code, it stopped nine,
+and every one had skipped a test suite that was there to run. Some of those runs were also used to
+tune it, so expect the odd wrong stop; it costs one extra message.
+
+## What it cannot see
+
+Whether the check that ran covers the change: the [prove-done skill](/skills/prove-done/) handles
+that part. It also reads English only, does not recognise every way a shell command can change
+code (a code generator, `git checkout`), and does not count checks made in a browser.

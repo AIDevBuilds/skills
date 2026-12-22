@@ -45,6 +45,7 @@ export default defineConfig({
 						{ label: 'blueprint', slug: 'skills/blueprint' },
 						{ label: 'prove-build', slug: 'skills/prove-build' },
 						{ label: 'break-it', slug: 'skills/break-it' },
+						{ label: 'prove-done', slug: 'skills/prove-done' },
 						{ label: 'root-cause', slug: 'skills/root-cause' },
 						{ label: 'restructure', slug: 'skills/restructure' },
 						{ label: 'walkthrough', slug: 'skills/walkthrough' },

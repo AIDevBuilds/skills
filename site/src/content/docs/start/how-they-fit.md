@@ -31,8 +31,10 @@ new session, a different agent or a reviewer can pick up where the last one stop
 
 The hooks sit under both: [git-safety](/hooks/git-safety/) checks every shell command for
 destructive git, skipped hooks and unsigned commits, [shell-safety](/hooks/shell-safety/) for
-secret reads, deletes outside the project and downloaded scripts run unread, and the optional
-[fail-first](/hooks/fail-first/) blocks new production code until a test has failed.
+secret reads, deletes outside the project and downloaded scripts run unread, and
+[prove-done](/hooks/prove-done/) the closing message: no "done" when nothing ran after the last
+code edit. The optional [fail-first](/hooks/fail-first/) blocks new production code until a test
+has failed.
 
 ## When to skip a skill
 
