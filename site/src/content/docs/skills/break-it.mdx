@@ -1,0 +1,167 @@
+---
+title: break-it
+description: Each adversary attacks the change in its own worktree; a break is reported only when its repro fails again in a fresh tree. Fixes nothing.
+---
+
+import { Tabs, TabItem, Steps, Aside } from '@astrojs/starlight/components';
+import SkillFacts from '../../../components/SkillFacts.astro';
+
+**Finds out whether a change breaks, instead of guessing.** Separate adversaries, each with one
+angle of attack, try to break the change in their own copy of the repository and must show a run
+where it fails. Every claimed break is run again in a fresh copy, and once more without the
+change, so the report says what broke, the command that shows it, and whether this change
+caused it. Nothing unrun reaches the report, and nothing is fixed.
+
+```text
+/dev:break-it
+/dev:break-it base=main lenses=inputs,callers
+```
+
+<SkillFacts
+	kind="skill + agent"
+	since="0.18.0"
+	starts="Only when you run <code>/dev:break-it</code>; it never starts by itself"
+	reads="the change since the merge base (uncommitted and untracked files included), the brief, the callers"
+	writes="nothing in your repo: worktrees, repros and evidence go in the system temp folder"
+	needs="<code>python3</code>, <code>git</code>, and your project's test command"
+	path="skills/break-it"
+/>
+
+## When to use it
+
+- **Use it** before merging a change you are not sure of: new parsing, money, dates, a changed
+  return value other code relies on, anything with a brief that says what must not break.
+- **Skip it** for a small change you can test by hand. In our runs a plain "try to break this"
+  request found the same bugs on small changes for about a third of the cost; what the skill adds
+  is the proof, described below.
+
+<Aside title="What it adds over asking directly">
+Each break is rerun in a fresh tree by a script, not taken from the adversary's word; it is run
+again on the base commit, so you see "this change caused it" or "already there"; things the
+brief never asked for are listed as questions, not as breaks; and the repro files and output are
+saved so [root-cause](/skills/root-cause/) or [prove-build](/skills/prove-build/) can turn one
+into a regression test.
+</Aside>
+
+## Example
+
+<Tabs>
+<TabItem label="A change that breaks">
+
+A ledger switches its totals to integer cents. The brief says what users see must not change and
+refunds are allowed. The change is 50 lines, so three adversaries ran: inputs, callers and
+failures. Its four tests pass. The report, shortened:
+
+```text
+### Broke (4)
+1. The report page crashes · high · ledger/api.py:7 · found by inputs, callers, failures
+   Run: python3 repro_render.py
+   Output: KeyError: 'total'
+   Expected: 2 items, total 3.50 EUR
+   Without the change: prints exactly that, so this change caused it.
+
+4. Refunds are formatted wrongly · high · ledger/money.py:19
+   Output: -2.25 -> -225 -> -3.75
+   Expected: -2.25
+   Not visible yet: nothing calls to_euros today; it will once #1 is fixed.
+
+### Outside the intent (1)
+- Blank or malformed strings are accepted ("" and "--5"). The brief does not say what bad
+  input should do. Should to_cents reject these?
+```
+
+The other two were float rounding: amounts cut off instead of rounded, and float leftovers read
+in scientific notation. The repros and their output were saved in the temp folder, the trees
+removed, and the working tree left as it was.
+
+</TabItem>
+<TabItem label="A change that holds">
+
+A small, well-tested `clamp(value, low, high)` helper. One adversary ran (under 50 lines):
+
+```text
+### Nothing broke
+Held up: values inside, below and above the range, infinities, very large integers,
+Fraction, Decimal, strings, and None.
+
+### Outside the intent (1)
+1. NaN gets through without an error: (15, 0, nan) -> 15. Neither the brief nor the
+   tests say what NaN should do: can NaN reach clamp, and should it raise ValueError?
+```
+
+No style comments filled the space. Our first version reported NaN as a break; the skill now
+keeps anything the brief, tests and callers never asked for out of the breaks.
+
+</TabItem>
+<TabItem label="Without the skill">
+
+The same two changes, same model, plugin off, asked to "try to break the change against the
+brief". It found the same four problems in the cents change, and more rounding examples, for
+$0.17 against $0.47, and flagged NaN on the clamp helper as outside the brief.
+
+| | With `break-it` | Without |
+|---|---|---|
+| Bugs found in the cents change | 4 | the same 4 |
+| Each break rerun in a fresh tree | yes, by script | no |
+| "Without the change" result for each break | yes | for some |
+| Breaks the brief never asked for | listed as questions | mixed in |
+| Repro files and output kept | yes, temp folder | no |
+| Cost | $0.47 (3 adversaries) | $0.17 |
+
+</TabItem>
+</Tabs>
+
+## How it works
+
+<Steps>
+
+1. **Scope and intent**: the change from the merge base through the working tree, uncommitted
+   and untracked files included, and two or three sentences on what it must do and must not
+   break, from the request, commits, PR description and brief.
+
+2. **Plans the adversaries**: one (inputs) under 50 changed lines; three (inputs, callers,
+   failures) above; plus security when the change touches auth, tokens, SQL, shell calls, parsing
+   or uploads. It says how many before starting.
+
+3. **One tree each**: the script snapshots the change as a commit without touching your index,
+   and adds a worktree per adversary in the temp folder, with `node_modules` or `.venv` linked in.
+
+4. **Adversaries attack** in parallel, each with one lens, writing repros only in its own tree,
+   with no network or real accounts. Each returns at most five breaks, each with a command and
+   its output.
+
+5. **Every break is rerun** in a fresh tree by the script, then on the base commit. Kept only
+   when it fails again and breaks the intent, the brief, a test or a caller. A claimed race is
+   run 20 times and the failures counted.
+
+6. **Merged and rated**: one entry per cause, credited to each lens that found it; high when the
+   intent breaks, medium when a caller or stored data breaks, low otherwise.
+
+7. **Report, then clean up**: the breaks with command and output, what was already there, what
+   is outside the intent, and what was dropped and why. The trees are removed; the evidence stays
+   in the temp folder.
+
+</Steps>
+
+## Reference
+
+| Argument | Meaning |
+|---|---|
+| nothing | The current branch and working tree against the default branch. |
+| `base=<ref>` | Compare against another branch or commit. |
+| `lenses=a,b` | Choose the lenses: `inputs`, `callers`, `failures`, `security`. |
+| a PR number | Checked out first with `gh pr checkout`, after you agree. |
+
+**The script.** The skill runs it from your repository root; you can too:
+
+```bash
+T=<plugin>/skills/break-it/scripts/trees.py
+python3 $T plan                       # changed lines, files, lenses
+python3 $T create --lenses inputs,callers
+python3 $T run --from <tree> --files repro.py --name 01-crash -- "python3 repro.py"
+python3 $T run --from <tree> --files repro.py --at base -- "python3 repro.py"
+python3 $T remove                     # only the trees it made
+```
+
+The **adversary** agent it starts reads one lens, works only inside its tree, and returns only
+breaks it has run. Lens questions are in `references/lenses.md`.
