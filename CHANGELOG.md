@@ -4,6 +4,14 @@ One entry per release, per plugin. Newest first. Format: [Keep a Changelog](http
 
 ## dev
 
+### 0.21.0 (2026-12-22)
+- New hook `prove-done`, on by default. When Claude is about to end a turn in which code changed, it compares the closing message with the checks that ran since the last edit:
+  - **Sent back:** "done" or "fixed" with nothing run, "tests pass" with no test run after the edit, a failed check the message leaves out, a background check still running. The message names the project's own check commands. A bare "I didn't run anything" is asked about once when the project has checks.
+  - **Passes:** a passing check after the last edit, a message that says what still fails, or one that says what prevented the check. At most two times per turn, then the turn ends with a note to you.
+  - Tests, lint, type checks, builds and running the code count; a failure hidden by a pipe is read from the output. Edits by subagents and by shell commands count; docs, comments, scratch files and other worktrees do not.
+  - Off with `PROVE_DONE=0` or `{"on": false}` in `.claude/prove-done.json`, which can also add check commands and file patterns. No transcript, no model call, no network.
+- New skill `prove-done`: before a "done" report, or with `/prove-done`, it matches each claim to the run that proves it, runs what is missing and marks what stays unproven.
+
 ### 0.20.0 (2026-12-22)
 - New skill `walkthrough`. It starts by itself on "how does this work" and "where should this live" questions, or with `/walkthrough`, and changes no code:
   - **Explain:** follows the path from its entry point, compares docs with code, and lists what a reader would guess wrong and what the code does not settle.

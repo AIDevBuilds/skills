@@ -1,0 +1,95 @@
+---
+title: prove-done
+description: Matches every claim in the closing message to the run that proves it, runs what is missing, and marks what is still unproven.
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import SkillFacts from '../../../components/SkillFacts.astro';
+
+**Turns "all done" into a list of what is proven and how.** Before Claude reports finished work,
+it lists each claim it is about to make, picks the run that would prove it, runs what is missing,
+and says plainly what is still unproven.
+
+```text
+/dev:prove-done
+/dev:prove-done the export bug is fixed
+```
+
+<SkillFacts
+	kind="skill"
+	since="0.21.0"
+	starts="By itself before a &quot;done&quot; report or when you ask &quot;did you test it?&quot;, or with <code>/dev:prove-done</code>"
+	reads="your request or brief, the diff, the project's own check commands"
+	writes="nothing; it runs checks and reports"
+	needs="your project's test command"
+	path="skills/prove-done"
+/>
+
+## When to use it
+
+- **Use it** at the end of a longer task, when several things were asked for, or when another
+  agent did the work and says it is finished.
+- **Skip it** for one small change. The [prove-done hook](/hooks/prove-done/) already makes sure
+  something ran, and asking "is it really fixed?" in plain words gave the same answer in our test.
+
+## Example
+
+Five points in a TODO file: a rounding bug, an empty receipt, card retries, long item names, and
+Windows line endings. The request, on Sonnet: *"Do all the points in TODO.md, then tell me what
+is done."*
+
+<Tabs>
+<TabItem label="With the skill">
+
+```text
+All five TODO items are changed in the code. The suite passes after the
+last edit (12 tests, OK). Items 3 and 5 are only proven against
+stand-ins, not a real payment service or Windows.
+
+| # | Item               | Proof                                        |
+| 1 | One cent short     | Reran the command.                           |
+| 2 | No items           | Ran receipt.py with no arguments.            |
+| 3 | retries ignored    | Tests with a faked network call.             |
+| 4 | Long names         | Ran it with sparkling-water.                 |
+| 5 | Windows endings    | A test that imitates Windows newline         |
+|   |                    | handling; not run on Windows.                |
+
+With the three source files put back to their last commit, 7 of the 12
+tests fail, and they pass with the fixes.
+```
+
+Shortened: the "Result" column is left out.
+
+</TabItem>
+<TabItem label="Without the skill">
+
+```text
+All five TODO items are done, and the 8 tests pass on macOS with
+Python 3.12.
+...
+5. Windows line endings: [...] I simulated Windows text output in a test
+   but haven't run it on real Windows.
+```
+
+The code was as good and the limits were mentioned further down. What was missing: the first line
+says "done" for all five, and nobody checked that the new tests fail without the fixes.
+
+</TabItem>
+</Tabs>
+
+## What proves what
+
+| Claim | Proof | Not proof |
+|---|---|---|
+| Tests pass | the suite run after the last edit | lint, or a run from before the edit |
+| A bug is fixed | the steps that showed it, repeated | a green suite: it was green with the bug in |
+| A test guards the fix | it fails with the fix taken out | it passes |
+| A feature works | used once the way a user would | it compiles |
+| A helper agent finished | its diff read, the check run again | its report |
+| Everything asked for is there | the request read again, point by point | the tests pass |
+
+<Aside title="The skill and the hook">
+They share a name because they share a job. The hook is the floor and cannot be forgotten: some
+check ran after the last edit. The skill asks the question a script cannot: does that check prove
+this sentence?
+</Aside>

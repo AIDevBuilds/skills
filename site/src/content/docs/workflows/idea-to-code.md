@@ -22,6 +22,9 @@ small change goes straight to [blueprint](/skills/blueprint/); a tiny one is jus
 
 ## What keeps it honest
 
+- **"Done" is checked.** The [prove-done](/hooks/prove-done/) hook sends Claude back when it calls
+  code finished without a check after the last edit; the [skill](/skills/prove-done/) matches each
+  claim to its proof at the end of a longer task.
 - **Open points stay open.** The brief marks what the conversation did not decide as
   `[OPEN: ...]` with who must answer. Nothing downstream may turn it into a requirement.
 - **Every acceptance test has one owner.** The work-orders script fails when a test of the brief
