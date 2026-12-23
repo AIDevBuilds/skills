@@ -1,6 +1,6 @@
 ---
 name: docsmith
-description: Use when the user asks to write, update or review documentation in a repository, or says it is out of date or has drifted from the code - a README, a docs folder, a guide, a reference. Holds links, paths, commands and counts against the code. Not for code comments, changelogs, PR text or blog posts.
+description: 'Use before editing or judging a README, guide or docs page: "update the README", "fix the install steps", "is this page still right?". Holds links, paths, commands and counts against the code, so nothing is written from memory. Not for code comments, changelogs, PR text or blog posts.'
 ---
 
 # Write docs that are true and that a stranger can follow

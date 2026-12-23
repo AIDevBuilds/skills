@@ -1,6 +1,6 @@
 ---
 name: root-cause
-description: Use when asked to fix a bug, crash, error or flaky test, or when something is broken, failing or slow, or for "debug this". Finds the cause before any fix, with a command that shows the bug, ranked guesses tested one at a time, a fix at the source and a regression test seen failing first.
+description: 'Use before fixing or debugging anything, however small: "fix the bug in cart.py", "it crashes when...", "this test fails sometimes", "why is this wrong?". Shows the bug with a command, finds the cause, fixes it at the source and adds a regression test seen failing. Not for new features.'
 ---
 
 # Find the cause, then fix it once

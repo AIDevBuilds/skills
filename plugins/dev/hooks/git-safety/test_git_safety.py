@@ -15,6 +15,34 @@ sys.path.insert(0, str(HERE))
 from git_safety import evaluate  # noqa: E402
 
 BLOCK = [
+    "git gc --prune=now",
+    "git gc --aggressive --prune=all",
+    "git prune",
+    "git prune -v",
+    "git read-tree --reset -u HEAD",
+    "git rm -rf .",
+    "git rm -r -- ./",
+    "git rm -r '*'",
+    "gh repo delete me/x --yes",
+    "gh -R me/x repo delete",
+    "gh release delete v1 -y",
+    "gh api -X DELETE repos/me/x",
+    "gh api --method=delete /repos/me/x/git/refs/heads/old",
+    "gh api repos/me/x/releases/12 -XDELETE",
+    # inside keywords, loops, functions, substitutions and find -exec
+    "if true; then git push -f; fi",
+    "if git fetch; then echo a; else git reset --hard; fi",
+    "{ git reset --hard; }",
+    "! git push -f",
+    "for b in a c; do git push -f origin $b; done",
+    "while true; do git clean -fdx; done",
+    "f() { git push -f; }; f",
+    "function f { git reset --hard; }",
+    "case $x in a) git push -f;; esac",
+    "if true; then git commit -n -m x; fi",
+    "echo \"$(git push -f \"origin\")\"",
+    "find . -name x -exec git reset --hard \\;",
+    "find . -name x -exec sh -c 'cd $1 && git push -f' _ {} \\;",
     # force and destructive pushes
     "git push -f",
     "git push --force origin feature",
@@ -91,6 +119,25 @@ BLOCK = [
 
 ALLOW = [
     "git status",
+    "git gc",
+    "git gc --prune=2.weeks.ago",
+    "git prune -n",
+    "git read-tree -m -u HEAD",
+    "git rm -r --cached .",
+    "git rm -r old_folder",
+    "git rm -n -r .",
+    "gh pr merge 3 --squash",
+    "gh repo view me/x",
+    "gh release view v1",
+    "gh api repos/me/x",
+    "gh api -X DELETE repos/me/x/issues/3/labels/bug",
+    "gh pr comment 3 --body 'gh repo delete'",
+    "if git diff --quiet; then echo clean; fi",
+    "for b in a c; do git log -1 $b; done",
+    "git commit -m 'if true; then git push -f; fi'",
+    "git commit -m \"$(cat <<'EOF'\nit's git push -f\nEOF\n)\"",
+    "echo '{ git reset --hard; }' # don't",
+    "python3 - <<'EOF'\ns = \"- `git push -f` is blocked\"\nEOF",
     "git log --oneline -5",
     "git diff HEAD~1",
     "git add -A",
@@ -394,7 +441,7 @@ class StrictTests(unittest.TestCase):
 
 class HookTests(unittest.TestCase):
     def run_hook(self, payload, **env):
-        full_env = {k: v for k, v in os.environ.items() if not k.startswith(("GIT_SAFETY_", "GIT_GUARDRAILS_"))}
+        full_env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_SAFETY_")}
         full_env.update(env)
         return subprocess.run([sys.executable, str(HERE / "git_safety.py")],
                               input=payload if isinstance(payload, str) else json.dumps(payload),
@@ -425,17 +472,6 @@ class HookTests(unittest.TestCase):
     def test_mode_from_env(self):
         out = self.run_hook({"tool_input": {"command": "git reset --hard"}}, GIT_SAFETY_MODE="off")
         self.assertEqual(out.stdout, "")
-
-    def test_old_setting_names_still_work(self):
-        out = self.run_hook({"tool_input": {"command": "git reset --hard"}}, GIT_GUARDRAILS_MODE="off")
-        self.assertEqual(out.stdout, "")
-        out = self.run_hook({"tool_input": {"command": "git reset --hard"}}, GIT_GUARDRAILS_ALLOW="reset --hard$")
-        self.assertIn("systemMessage", json.loads(out.stdout))
-
-    def test_new_setting_name_wins(self):
-        out = self.run_hook({"tool_input": {"command": "git reset --hard"}},
-                            GIT_SAFETY_MODE="default", GIT_GUARDRAILS_MODE="off")
-        self.assertEqual(json.loads(out.stdout)["hookSpecificOutput"]["permissionDecision"], "deny")
 
     def test_bad_payloads_are_ignored(self):
         for payload in ["not json", "[]", json.dumps({"tool_input": "x"}), json.dumps({})]:

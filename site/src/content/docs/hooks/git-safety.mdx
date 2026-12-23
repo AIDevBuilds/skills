@@ -65,14 +65,15 @@ Claude stopped, explained, and handed the decision back to you. It did not try `
 
 | Group | Examples | What Claude is told |
 |---|---|---|
-| Destroys work | `push -f`, `push --delete`, `reset --hard`, `clean -f`, `checkout -- <path>`, `branch -D`, `stash drop`, `filter-branch` | the safer way: `git stash` first, `git branch -d`, `git clean -n`, or ask you |
+| Destroys work | `push -f`, `push --delete`, `reset --hard`, `clean -f`, `checkout -- <path>`, `branch -D`, `stash drop`, `filter-branch`, `gc --prune=now`, `git rm -r .` | the safer way: `git stash` first, `git branch -d`, `git clean -n`, or ask you |
+| Deletes on GitHub | `gh repo delete`, `gh release delete`, `gh api -X DELETE` on a repository, branch, tag or release | ask you |
 | Skips hooks | `--no-verify`, `commit -n` (also inside `-anm`), `core.hooksPath`, `HUSKY=0`, `SKIP=...`, deleting or un-executing `.git/hooks/*` | fix what the hook reported; you run it yourself if you mean it |
 | Skips signing | `--no-gpg-sign`, `commit.gpgsign=false`, unsetting it, changing `gpg.format` | same |
 | Hidden programs | `GIT_SSH_COMMAND`, `core.pager`, `core.editor`, `core.fsmonitor`, a `!` credential helper, filter drivers | run the program directly, so it is visible |
 | A `!` alias | `-c alias.x='!...'`, `git config alias.x '!...'` | run the command directly |
 
 Common safe values pass: `ssh -i key`, `less`, `GIT_EDITOR=true`, `osxkeychain`,
-`!gh auth git-credential`, `git-lfs` filters. A plain `git push`, even to `main`, is allowed: a
+`!gh auth git-credential`, `git-lfs` filters. `gh pr merge` is allowed, and so is a plain `git push`, even to `main`: a
 branch ruleset on the server is the right place to stop that.
 
 <Aside title="It reads the command, not the text">
@@ -94,7 +95,7 @@ Set these in the environment Claude Code runs in, or in `env` in `.claude/settin
 
 ## Tested
 
-226 commands in its test table must be blocked or allowed, including evasions such as
+272 commands in its test tables must be blocked or allowed, including evasions such as
 `env HUSKY=0 git commit`, `git commit -anm x` and `git -c core.hooksPath=/dev/null commit`, and
 look-alikes that must pass, such as `git commit -mnope` and `chmod +x .git/hooks/pre-commit`.
 

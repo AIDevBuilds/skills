@@ -388,7 +388,7 @@ def cmd_list(a) -> int:
     else:
         base, what = base_of(root, a.base)
         scope = changed(root, base)
-    unread, shown, files, total = [], 0, {}, 0
+    unread, shown, fresh, files, total = [], 0, 0, {}, 0
     out = []
     for f in sorted(scope):
         text = read(root / f)
@@ -409,6 +409,7 @@ def cmd_list(a) -> int:
                 lost = sorted(w for w in gone if re.search(rf"\b{re.escape(w)}\b", c["text"]) and not re.search(rf"\b{re.escape(w)}\b", plain))
                 if any(n in added for n in span):
                     why = "new"
+                    fresh += c["sort"] != "TOOL"
                 elif lost:
                     why = f"older, names {', '.join(lost[:3])}, which the change removed"
                 elif any(n in added or -n in added or -(n - 1) in added for n in range(c["first"] - 1, c["last"] + 7)):
@@ -435,7 +436,7 @@ def cmd_list(a) -> int:
     ident = hashlib.sha256(f"{root}{time.time()}".encode()).hexdigest()[:8]
     (store() / f"{ident}.json").write_text(json.dumps({"root": str(root), "files": files, "states": states(root)}))
     (store() / f"{ident}.json").chmod(0o600)
-    print(f"scope: {what}, {len(files)} file(s), {shown} comment(s)")
+    print(f"scope: {what}, {len(files)} file(s), {shown} comment(s)" + ("" if a.paths else f", {fresh} added by the change"))
     print("\n".join(out))
     if unread:
         print(f"not read (language not known here): {', '.join(unread[:8])}")

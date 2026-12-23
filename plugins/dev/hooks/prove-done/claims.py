@@ -40,6 +40,18 @@ FAILS_NO_MORE = re.compile(
     r"(?:fail\w*|broken|breaks?|errors?|crash\w*)\b|"
     r"\b(?:fixed|fixes|resolved|resolves|corrected|repaired)\b[^.;\n]*?\b(?:fail\w*|broken|errors?|crash\w*)\b|"
     r"\b(?:fail\w*|broken|errors?|crash\w*)\b[^.;\n]*?\b(?:now pass\w*|is fixed|are fixed|is gone|are gone|resolved|now works?|pass(?:es)? now)\b", re.I)
+# "It is faster" as a result. "Uses the faster endpoint" is a description, "should be faster" a guess.
+FASTER = re.compile(
+    r"\b\d+(?:[.,]\d+)?\s*(?:x|times|%|percent)\s+(?:\w+\s+)?(?:faster|quicker|less time|speed-?up)\b|"
+    r"\b(?:is|are|runs?|loads?|builds?|now|much|significantly|noticeably|considerably|way|lot|twice as|times as)\s+"
+    r"(?:\w+\s+)?(?:faster|quicker)\b|\b(?:twice|\d+ times) as fast\b|"
+    r"\b(?:speeds?|sped) (?:it |this |things |\w+ \w+ )?up\b|\bspeed-?up of\b|"
+    r"\b(?:cuts?|reduce[sd]?|halve[sd]?|improve[sd]?|lower(?:s|ed)?)\b[^.;\n]{0,40}"
+    r"\b(?:latency|run ?time|response times?|load times?|build times?|execution time|query time|performance)\b", re.I)
+NOT_MEASURED = re.compile(
+    r"\b(?:should|would|could|might|may|will|expect(?:ed)?|likely|probably|in theory|theoretically|to (?:speed|be faster|make))\b|"
+    r"(?:\b(?:not|never|no|without)\b|n't\b|\bun)[ -]?(?:\w+\s+){0,3}(?:measur\w*|benchmark\w*|timed|timing|faster|quicker|proven|compared)\b|"
+    r"\bno (?:measurable |real )?difference\b", re.I)
 RUNNING = re.compile(r"\b(?:still|currently|now)?\s*(?:running|in progress)\b|\bin the background\b|"
                      r"\b(?:wait|waiting) (?:for|on|until)\b|\bwhen (?:it|they|the \w+) (?:finish|complete|end)", re.I)
 
@@ -57,6 +69,7 @@ def sentences(message: str) -> list:
 
 def read(message: str) -> dict:
     s = sentences(message)
+    own = [re.sub(r"[\"“][^\"”]*[\"”]", " ", x) for x in s]  # what the message says itself, not what it quotes
     return {
         "done": any(DONE.search(NOT_DONE.sub(" ", x)) for x in s),
         "passes": any(PASSES.search(x) and not MAY_PASS.search(x) and not NOT_RUN.search(x) for x in s),
@@ -64,5 +77,6 @@ def read(message: str) -> dict:
         # the reason stands in the same sentence as "not run", or in the next one
         "obstacle": any(OBSTACLE.search(" ".join(s[i:i + 2])) for i, x in enumerate(s) if NOT_RUN.search(x)),
         "fails": any(FAILS.search(FAILS_NO_MORE.sub(" ", x)) for x in s),
+        "faster": any(FASTER.search(x) and not NOT_MEASURED.search(" ".join(own[i:i + 2])) for i, x in enumerate(own)),
         "running": any(RUNNING.search(x) for x in s),
     }

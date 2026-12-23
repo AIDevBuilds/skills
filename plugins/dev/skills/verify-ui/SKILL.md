@@ -1,6 +1,6 @@
 ---
 name: verify-ui
-description: Use to check a local web page in a browser, when the user asks if a page, form or button works, looks right, or is fine on mobile, and after fixing one. Runs the flow in a fresh headless browser at phone and desktop width; pass or fail per step, with screenshots. Local pages only.
+description: 'Use before answering if a page, form, menu or button works or looks fine: "does the form work?", "is it ok on mobile?", "is the menu button working?", and after changing one. Runs it in a fresh headless browser at phone and desktop width; pass or fail per step, screenshots. Local pages only.'
 ---
 
 # Use the page the way a visitor would

@@ -36,6 +36,9 @@ KINDS = [(k, re.compile(p)) for k, p in KINDS]
 # verify-ui's script prints its own verdict. Its look and serve commands check nothing.
 PAGE_CHECK = re.compile(r"\bverify_ui\.mjs['\"]?\s+(\w+)")
 PAGE_VERDICT = re.compile(r"^verify-ui: (PASS|FAIL|NOT PROVEN)\b", re.M)
+# Comparisons of an old and a new side: this plugin's ab_run.py prints a verdict, others only count as run.
+COMPARE = re.compile(r"\bab_run\.py['\"]?\s+run\b|(?:^|[\s;&|(])(?:hyperfine|benchstat|pytest-benchmark)\s|--benchmark-compare\b")
+COMPARE_VERDICT = re.compile(r"^ab_run: (FASTER|SLOWER|NO DIFFERENCE|INCONCLUSIVE)$", re.M)
 # Commands that only mention a runner (grep pytest, echo "npm test", git commit).
 READERS = re.compile(r"^\s*(?:grep|rg|ag|cat|bat|less|head|tail|echo|printf|which|type|whereis|command\s+-v|"
                      r"ls|find|fd|git|gh|sed|awk|man|open|code|cp|mv|mkdir|touch|export|jq|wc|diff)\b")
@@ -88,6 +91,14 @@ def find(command: str, extra: list = ()) -> tuple | None:
         return None
     kind, part = min(found, key=lambda f: order.index(f[0]))
     return kind, (_scope(part) if kind == "test" else [])
+
+
+def comparison(command: str, output: str) -> str | None:
+    """What a speed comparison said: ab_run's verdict, "ran" for another tool, None when it is none."""
+    if not any(COMPARE.search(p) and not READERS.search(p) for p in _parts(command)):
+        return None
+    said = COMPARE_VERDICT.findall(output or "")
+    return said[-1] if said else "INCONCLUSIVE" if "ab_run.py" in command else "ran"
 
 
 RUN_END = re.compile(r"^(?:OK\b.*|FAILED \(.*|=*\s*\d+ (?:passed|failed|errors?|skipped).* in [\d.]+s.*|Time: .*|\s+Duration .*)$", re.M)

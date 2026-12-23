@@ -17,8 +17,6 @@ Settings (environment of the Claude Code process, or `env` in settings.json):
                         the user. It is searched in the command as the block message
                         shows it: from `git` on, with the quotes normalised.
                         It never lets a hook or signing bypass through (see rules_extra.py).
-  The old names GIT_GUARDRAILS_MODE and GIT_GUARDRAILS_ALLOW (before 0.8.1) still work
-  when the new one is not set; they will be dropped in a later release.
 """
 
 from __future__ import annotations
@@ -246,7 +244,70 @@ def rule_config(args: list[str]) -> str | None:
 ALIAS_REASON = ("a git alias that starts with `!` runs a shell command under a git name, which hides "
                 "what actually runs. Run the command directly instead.")
 
+def rule_gc(args: list[str]) -> str | None:
+    when = next((a.split("=", 1)[1] for a in args if a.startswith("--prune=")), "")
+    if when.lower() in {"now", "all", "0"}:
+        return ("`gc --prune=now` deletes at once the commits that could still be recovered. Run plain "
+                "`git gc`, which keeps them for two weeks. " + ASK)
+    return None
+
+
+def rule_prune(args: list[str]) -> str | None:
+    if "n" in short_flags(args) or has_long(args, "--dry-run"):
+        return None
+    return ("`git prune` deletes commits that could still be recovered. Run `git prune -n` to list them, "
+            "or plain `git gc`. " + ASK)
+
+
+def rule_read_tree(args: list[str]) -> str | None:
+    if "u" in short_flags(args) and has_long(args, "--reset"):
+        return "`read-tree --reset -u` overwrites the working tree like `reset --hard`. Run `git stash` first. " + ASK
+    return None
+
+
+def rule_rm(args: list[str]) -> str | None:
+    if has_long(args, "--cached", 2) or "n" in short_flags(args) or has_long(args, "--dry-run", 2):
+        return None
+    paths = [a.strip("\"'") for a in args if not a.startswith("-")]
+    if any(p in {".", "./", "*", "./*", ":/", ":/*", ":", ":/."} for p in paths):
+        return "this deletes every tracked file in the folder. Name the files or folders to remove. " + ASK
+    return None
+
+
+GH_API_TARGET = re.compile(
+    r"^(?:https://api\.github\.com)?/?repos/[^/]+/[^/]+(?:/git/refs/.+|/releases/\d+|)/?$", re.I)
+
+
+def check_gh(argv: list[str]) -> str | None:
+    """Deletes on GitHub: a repository, a release, a branch or a tag."""
+    words, method, i = [], "", 1
+    while i < len(argv):
+        a = argv[i]
+        if a in {"-X", "--method"} and i + 1 < len(argv):
+            method = argv[i + 1]
+            i += 1
+        elif a.startswith("--method="):
+            method = a.split("=", 1)[1]
+        elif a.startswith("-X") and len(a) > 2:
+            method = a[2:].lstrip("=")
+        elif a in {"-R", "--repo", "-H", "--header", "-f", "-F", "--field", "--raw-field", "-q", "--jq", "--hostname"}:
+            i += 1
+        elif not a.startswith("-"):
+            words.append(a)
+        i += 1
+    if "--help" in argv:
+        return None
+    if words[:2] == ["repo", "delete"]:
+        return "this deletes a whole repository on GitHub, with its issues and pull requests. " + ASK
+    if words[:2] == ["release", "delete"]:
+        return "this deletes a published release that others may download or link to. " + ASK
+    if words[:1] == ["api"] and method.upper() == "DELETE" and len(words) > 1 and GH_API_TARGET.match(words[1].split("?")[0]):
+        return "this deletes a repository, release, branch or tag on GitHub. " + ASK
+    return None
+
+
 RULES = {
+    "gc": rule_gc, "prune": rule_prune, "read-tree": rule_read_tree, "rm": rule_rm,
     "push": rule_push, "reset": rule_reset, "clean": rule_clean, "branch": rule_branch,
     "checkout": rule_checkout, "switch": rule_switch, "restore": rule_restore, "stash": rule_stash,
     "tag": rule_tag, "reflog": rule_reflog, "filter-branch": rule_rewrite, "filter-repo": rule_rewrite,
@@ -344,12 +405,16 @@ def evaluate(command: str, mode: str = "default", allow: str = "", cwd: str = ".
     for env, argv in commands:
         if not argv:
             continue
-        if os.path.basename(argv[0]) != "git":
+        if os.path.basename(argv[0]) == "gh":
+            reason = check_gh(argv)
+            found = ("destroy", reason) if reason else None
+        elif os.path.basename(argv[0]) != "git":
             reason = rules_extra.bypass_file(argv)
             if reason:
                 return "deny", f"git-safety blocked `{shlex.join(argv)}`: {reason} {rules_extra.BYPASS_TAIL}"
             continue
-        found = check_git(argv, mode, cwd, env)
+        else:
+            found = check_git(argv, mode, cwd, env)
         if not found:
             continue
         group, reason = found
@@ -364,14 +429,6 @@ def evaluate(command: str, mode: str = "default", allow: str = "", cwd: str = ".
     return "ok", ""
 
 
-def setting(name: str, default: str) -> str:
-    """GIT_SAFETY_<name>, falling back to the pre-0.8.1 name GIT_GUARDRAILS_<name>."""
-    value = os.environ.get(f"GIT_SAFETY_{name}")
-    if value is None:
-        value = os.environ.get(f"GIT_GUARDRAILS_{name}", default)
-    return value
-
-
 def main() -> int:
     try:
         payload = json.load(sys.stdin)
@@ -383,8 +440,8 @@ def main() -> int:
     command = tool_input.get("command") if isinstance(tool_input, dict) else None
     if not isinstance(command, str):
         return 0
-    mode = setting("MODE", "default").strip().lower() or "default"
-    allow = setting("ALLOW", "")
+    mode = os.environ.get("GIT_SAFETY_MODE", "default").strip().lower() or "default"
+    allow = os.environ.get("GIT_SAFETY_ALLOW", "")
     cwd = payload.get("cwd") or os.getcwd()
     try:
         verdict, text = evaluate(command, mode, allow, cwd)

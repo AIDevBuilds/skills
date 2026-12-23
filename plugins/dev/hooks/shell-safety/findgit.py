@@ -10,6 +10,8 @@ import fnmatch
 import os
 import re
 
+from shellparse import unwrapped
+
 RM = {"rm", "unlink", "shred"}
 EXEC = {"-exec", "-execdir", "-ok", "-okdir"}
 ONE_ARG = re.compile(r"-(i?name|i?path|i?wholename|i?lname|i?regex|x?type|size|[amcB](time|min)|newer\w*|a?newer|user|group|perm|"
@@ -19,6 +21,11 @@ SAMPLES = [("", "d", False), ("HEAD", "f", False), ("config", "f", False), ("ind
            ("refs/tags", "d", True), ("refs/heads/main", "f", False), ("logs/HEAD", "f", False), ("hooks/pre-commit", "f", False),
            ("objects/4b/825dc642cb6eb9a060e54bf8d69288fbee4904", "f", False),
            ("objects/pack/pack-4b825dc642cb6eb9a060e54bf8d69288fbee4904.pack", "f", False)]
+
+
+def removals(cmd: list[str]) -> list[list[str]]:
+    """The deleting commands that an -exec runs, also through `sh -c`."""
+    return [argv for argv in unwrapped(cmd) if argv and os.path.basename(argv[0]) in RM]
 
 
 def _not(v):
@@ -70,8 +77,8 @@ class _Find:
                 self.i += 1
             cmd = self.w[start:self.i]
             self.i += 1
-            if live and cmd and os.path.basename(cmd[0]) in RM:
-                whole = any(re.match(r"-[a-zA-Z]*[rR]", c) or c == "--recursive" for c in cmd[1:])
+            for argv in removals(cmd) if live else []:
+                whole = any(re.match(r"-[a-zA-Z]*[rR]", c) or c == "--recursive" for c in argv[1:])
                 self.deleted |= self.kind == "f" or whole
             return None
         if word == "-delete":

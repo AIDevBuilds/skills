@@ -15,6 +15,8 @@ At Stop, when code changed since the last time a turn was let through:
                                                                no reason is given
   no check after the last edit, message claims done         -> back to Claude
   message says tests pass, but no test ran since the edit   -> back to Claude
+  message says it is faster, but no comparison of old and
+  new ran since the edit, or it did not say FASTER          -> back to Claude once
   a check failed and the message names a failure            -> pass
   a check failed and the message does not                   -> back to Claude
   the check is still running in the background              -> pass only if the message says so
@@ -47,6 +49,7 @@ CODE_EXT = fail_first.SOURCE_EXT | {".sh", ".bash", ".zsh", ".sql", ".astro", ".
 IGNORE = ["docs/*", ".claude/*", "node_modules/*", "*/node_modules/*"]
 HASH_COMMENTS = {".py", ".rb", ".sh", ".bash", ".zsh", ".ex", ".exs"}
 MAX_BLOCKS = 2
+AB_RUN = HERE.parent.parent / "skills" / "prove-done" / "scripts" / "ab_run.py"
 SLACK = 0.5  # seconds between a tool finishing and its hook starting
 
 
@@ -176,6 +179,13 @@ def record(d: dict, cwd: Path, cfg: dict) -> None:
     resp = resp if isinstance(resp, dict) else {}
     if d.get("is_interrupt") or resp.get("interrupted"):
         return
+    said = checks.comparison(command, "\n".join([str(d.get("error") or "")] + [str(resp.get(k) or "") for k in ("stdout", "stderr")]))
+    if said:
+        add(sid, type="compare", at=started, result=said)
+        if said == "INCONCLUSIVE":
+            return  # says nothing about the code, good or bad
+        add(sid, type="check", at=started, kind="run", scope=[], cmd=runs.strip_settings(command)[:200], result="green")
+        return
     found = checks.find(command, cfg.get("checks", []))
     if not found or (found[0] == "run" and written):
         return  # a script that writes the source is the edit, not its proof
@@ -221,13 +231,17 @@ def still_red(ran: list) -> list:
     return red
 
 
+class Speed(str):
+    """A reason about speed: asked once per turn, because five runs of each side may be out of reach."""
+
+
 def problem(events: list, message: str, still_running: set, root: Path) -> str | None:
     """Why this turn may not end yet, or None."""
     edits = [e for e in events if e.get("type") == "edit"]
     if not edits:
         return None
     said = claims.read(message)
-    if not (said["done"] or said["passes"] or said["not_run"]):
+    if not (said["done"] or said["passes"] or said["not_run"] or said["faster"]):
         return None
     last = edits[-1]
     ran = [finish_background(c, still_running) for c in events
@@ -248,6 +262,14 @@ def problem(events: list, message: str, still_running: set, root: Path) -> str |
                 "or say that it is still running.")
     if red or pending:
         return None
+    if said["faster"] and not any(e.get("why") == "speed" for e in events):
+        compared = [e["result"] for e in events if e.get("type") == "compare" and e["at"] + SLACK >= last["at"]]
+        if not compared or compared[-1] not in ("FASTER", "ran"):
+            was = f"the last comparison said {compared[-1]}" if compared else "no comparison of the old and the new code ran"
+            how = f"`python3 {AB_RUN} run --a \"<old>\" --cwd-a <old copy> --b \"<new>\"` runs both in turns" if AB_RUN.exists() \
+                else "Run the old and the new code in turns, at least 5 times each"
+            return Speed(f"your message says it is faster, but {was} after the last change to {last['path']}. "
+                         f"One run of each side proves nothing. {how}. Report that result, or say that the speed was not measured.")
     if said["passes"] and not said["not_run"] and not any(r["kind"] in ("test", "check") for r in ran):
         other = f" ({ran[-1]['kind']} ran, which is not a test)" if ran else ""
         if not (ran and not re.search(r"\b(?:tests?|specs?|suite)\b", message, re.I)):
@@ -274,7 +296,7 @@ def stop(d: dict, root: Path) -> None:
     running = {t.get("id") for t in d.get("background_tasks") or [] if t.get("status") in (None, "running", "pending")}
     why = problem(events, d.get("last_assistant_message") or "", running, root)
     blocks = sum(e.get("type") == "block" for e in events)
-    if why and blocks < MAX_BLOCKS and add(sid, type="block", at=time.time()):
+    if why and blocks < MAX_BLOCKS and add(sid, type="block", at=time.time(), why="speed" if isinstance(why, Speed) else ""):
         print(json.dumps({"decision": "block", "reason": "prove-done: " + why + " Then close with one "
                           "message that stands alone: what changed, and what the check showed."}))
         return

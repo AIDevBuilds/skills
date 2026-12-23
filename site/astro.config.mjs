@@ -61,6 +61,7 @@ export default defineConfig({
 						{ label: 'smart-commit', slug: 'skills/smart-commit' },
 						{ label: 'create-pr', slug: 'skills/create-pr' },
 						{ label: 'review-pr', slug: 'skills/review-pr' },
+						{ label: 'trust-audit', slug: 'skills/trust-audit' },
 						{ label: 'release', slug: 'skills/release' },
 					],
 				},

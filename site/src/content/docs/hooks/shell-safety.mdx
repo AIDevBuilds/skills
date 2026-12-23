@@ -85,10 +85,10 @@ took the same careful route in our test; the hook makes that the rule rather tha
 | Group | Examples | What Claude is told |
 |---|---|---|
 | Secrets (S01-S23) | `cat .env`, `python3 -c "open('.env').read()"`, `~/.ssh/id_ed25519`, `~/.aws/`, `.npmrc`, `credentials.json`, `*.pem`, Docker, GitHub CLI, gcloud and Azure logins | test the variable without opening the file: `[ -n "$TOKEN" ] && echo set` |
-| Downloads run unread (D01) | `curl ... \| bash`, `bash <(curl ...)`, `bash -c "$(curl ...)"`, `\| python3` | download to a file, show you, run only if you agree |
+| Downloads run unread (D01) | `curl ... \| bash`, `bash <(curl ...)`, `bash -c "$(curl ...)"`, `\| python3`, `curl ... \| tee x.sh \| bash` | download to a file, show you, run only if you agree |
 | Deletes outside (F01, F02) | `rm -rf ~`, `rm -rf ../shared`, `find / -delete`, `chmod -R` on `/`, `rsync --delete` into another folder | ask you to run it |
-| The project itself (F03, F04) | `rm -rf .`, `rm -rf *` in the root, `rm -rf .git`, `find . -delete`, `find . -type d -empty -delete` (it breaks `.git`) | name what to delete, or leave `.git` out |
-| Unknown targets (F05, F06) | `rm -rf "$DIR/"` with `DIR` unset, `xargs rm -rf` | write the path out, or use `find <folder> -exec rm` |
+| The project itself (F03, F04) | `rm -rf .`, `rm -rf *` in the root, `rm -rf .git`, `find . -delete`, `find . -type d -empty -delete` (it breaks `.git`), `mv .git old` | name what to delete, or leave `.git` out |
+| Unknown targets (F05, F06) | `rm -rf "$DIR/"` with `DIR` unset, `rm -rf $(cat list.txt)`, `xargs rm -rf` | write the path out, or use `find <folder> -exec rm` |
 | Disks (F08) | `dd of=/dev/disk2`, `mkfs`, `diskutil eraseDisk` | ask you |
 | Its own settings (C01) | a shell write to `.claude/shell-safety.json` | ask you |
 
@@ -100,11 +100,13 @@ A `find` from the project folder passes when its conditions leave `.git` out:
 `find . -type d -empty -not -path '*/.git/*' -not -name .git -delete`. With `-delete`, a `-prune`
 is not enough: macOS `find` empties `.git` anyway.
 
-Not looked at: `>`, `cp` and `mv` over a file outside the project.
+Not looked at: `>`, `cp` and `mv` over a file outside the project, and a download saved to a file
+that the same command then runs (`curl -o x.sh ... && bash x.sh`).
 
 <Aside title="It works out where a delete lands">
 Each target is resolved the way the shell would: after any `cd`, with `~`, `$VARS` set in the
-command, `${VAR:-default}`, `..`, symlinked folders, and the folder a glob expands in. Wrappers do
+command, `${VAR:-default}`, `..`, symlinked folders, and the folder a glob expands in. A `for` loop is judged once per value, and commands are
+found inside `if`, `{ }`, functions and `find -exec`. Wrappers do
 not hide a command: `bash -c '...'`, `sudo`, `env`, `xargs`, `eval` and `$(...)` are unwrapped.
 Secrets and downloads are matched in the text, so a Python or Node one-liner is caught too.
 </Aside>
@@ -125,8 +127,8 @@ block to paste, and one that stops the Read tool opening `.env` and SSH keys.
 
 ## Tested
 
-210 commands in its test table must be blocked or allowed, including evasions such as
-`bash -c 'cat ~/.ssh/id_rsa'`, `env X=1 rm -rf ~/code`, `cd .. && rm -rf other` and
+292 commands in its test table must be blocked or allowed, including evasions such as
+`bash -c 'cat ~/.ssh/id_rsa'`, `if true; then rm -rf ~; fi`, `env X=1 rm -rf ~/code`, `cd .. && rm -rf other` and
 `OUT=dist; rm -rf "$OUT"` (allowed: it resolves inside the project).
 
 ## What it cannot see

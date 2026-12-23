@@ -1,0 +1,55 @@
+name: Tests
+
+# Runs every test of the skills' scripts and the hooks on Linux. The hooks read shell commands, and tools
+# such as `find` differ between Linux and macOS, so a pass on a Mac is not enough.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "plugins/dev/**"
+      - "site/package-lock.json"
+      - ".github/**"
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    name: Scripts and hooks, Python ${{ matrix.python }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.9", "3.14"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Run every test file
+        run: .github/scripts/run-tests.sh
+
+  trust:
+    name: What this change brings in from outside
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Packages
+        env:
+          BASE: ${{ github.base_ref }}
+        run: python3 plugins/dev/skills/trust-audit/scripts/deps.py --base "origin/$BASE"
+      - name: Workflows
+        if: always()
+        env:
+          BASE: ${{ github.base_ref }}
+        run: python3 plugins/dev/skills/trust-audit/scripts/workflows.py --base "origin/$BASE"

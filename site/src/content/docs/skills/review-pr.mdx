@@ -113,7 +113,8 @@ skill adds is the shape of the report, every time:
 5. **Filters** weak findings (with `deep`).
 6. **Merges and ranks** findings by severity.
 7. **Reports**: verdict, findings with `file:line` and evidence, acceptance map, blast radius,
-   what was not covered.
+   what was not covered. For bug claims it could not prove, it gives you the
+   [break-it](/skills/break-it/) command that proves or drops them; nothing extra runs unless you type it.
 8. **Posts one comment** on the PR, only after your yes.
 
 </Steps>
@@ -137,6 +138,7 @@ skill adds is the shape of the report, every time:
 | blast radius | Who calls what changed, and do they still work? |
 | security | Injection, secrets, auth checks, unsafe input in the diff |
 | repo rules | Does it break a rule the repo wrote down (CLAUDE.md, CONTRIBUTING, decision records)? |
+| trust | When a lockfile or workflow changed: is a new package or workflow safe? Runs [trust-audit](/skills/trust-audit/) |
 | brief | Is each acceptance test implemented and proven, and is anything built that was not asked for? |
 
 <Aside type="caution" title="Never">

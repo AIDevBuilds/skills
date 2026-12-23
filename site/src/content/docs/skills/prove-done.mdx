@@ -13,6 +13,7 @@ and says plainly what is still unproven.
 ```text
 /dev:prove-done
 /dev:prove-done the export bug is fixed
+/dev:prove-done the new parser is twice as fast
 ```
 
 <SkillFacts
@@ -85,8 +86,27 @@ says "done" for all five, and nobody checked that the new tests fail without the
 | A bug is fixed | the steps that showed it, repeated | a green suite: it was green with the bug in |
 | A test guards the fix | it fails with the fix taken out | it passes |
 | A feature works | used once the way a user would | it compiles |
+| It is faster | old and new run in turns, 5 or more times each | one run of each |
 | A helper agent finished | its diff read, the check run again | its report |
 | Everything asked for is there | the request read again, point by point | the tests pass |
+
+## "It's faster"
+
+A script runs the old and the new code in turns, 7 times each, and gives a verdict:
+
+```text
+A: python3 export.py  (in /tmp/old)
+   7 runs, 0 failed, median 3.41 s, range 3.35 s to 3.60 s
+B: python3 export.py
+   7 runs, 0 failed, median 2.12 s, range 2.08 s to 2.25 s
+output: the same on both sides
+B takes 38% less time (1.61x the speed of A, p = 0.001)
+ab_run: FASTER
+```
+
+`NO DIFFERENCE` means the gap can be chance or is under 2%. `INCONCLUSIVE` means a run failed or
+there were too few. The skill then asks what a stopwatch cannot: did both sides do the same work,
+were they set up alike, and does a user notice?
 
 <Aside title="The skill and the hook">
 They share a name because they share a job. The hook is the floor and cannot be forgotten: some
