@@ -119,7 +119,7 @@ subagents edit counts, so the main conversation has to check their work.
 
 ## Tested
 
-34 tests, plus a replay of recorded Claude runs. Of the 57 that changed code, it stopped nine,
+36 tests, plus a replay of recorded Claude runs. Of the 57 that changed code, it stopped nine,
 and every one had skipped a test suite that was there to run. Some of those runs were also used to
 tune it, so expect the odd wrong stop; it costs one extra message.
 
@@ -127,4 +127,5 @@ tune it, so expect the odd wrong stop; it costs one extra message.
 
 Whether the check that ran covers the change: the [prove-done skill](/skills/prove-done/) handles
 that part. It also reads English only, does not recognise every way a shell command can change
-code (a code generator, `git checkout`), and does not count checks made in a browser.
+code (a code generator, `git checkout`), and counts a browser check only when [verify-ui](/skills/verify-ui/)
+made it.

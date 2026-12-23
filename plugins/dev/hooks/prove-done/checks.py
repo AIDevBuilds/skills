@@ -33,6 +33,9 @@ KINDS = [
             r"curl\b.*\b(?:localhost|127\.0\.0\.1)|" + PM + r"(?:start|preview|e2e)\b)"),
 ]
 KINDS = [(k, re.compile(p)) for k, p in KINDS]
+# verify-ui's script prints its own verdict. Its look and serve commands check nothing.
+PAGE_CHECK = re.compile(r"\bverify_ui\.mjs['\"]?\s+(\w+)")
+PAGE_VERDICT = re.compile(r"^verify-ui: (PASS|FAIL|NOT PROVEN)\b", re.M)
 # Commands that only mention a runner (grep pytest, echo "npm test", git commit).
 READERS = re.compile(r"^\s*(?:grep|rg|ag|cat|bat|less|head|tail|echo|printf|which|type|whereis|command\s+-v|"
                      r"ls|find|fd|git|gh|sed|awk|man|open|code|cp|mv|mkdir|touch|export|jq|wc|diff)\b")
@@ -63,6 +66,9 @@ def find(command: str, extra: list = ()) -> tuple | None:
     test run was limited to; an empty list means the whole suite."""
     if MEANT_TO_FAIL.search(command or ""):
         return None
+    page = PAGE_CHECK.search(command or "")
+    if page:
+        return ("page check", []) if page.group(1) == "run" else None
     found = []
     for part in _parts(command):
         head = part.split("|")[0]
@@ -112,6 +118,9 @@ def verdict(kind: str, exit_code: int | None, output: str) -> str:
     out = output or ""
     if kind == "test":
         return runs.judge(exit_code or 0, out)["result"]
+    if kind == "page check":
+        said = PAGE_VERDICT.findall(out)
+        return "none" if not said else "green" if said[-1] == "PASS" else "red"
     if runs._never_started(exit_code or 0, out):
         return "none"
     if exit_code:

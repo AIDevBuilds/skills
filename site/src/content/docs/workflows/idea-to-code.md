@@ -38,6 +38,8 @@ small change goes straight to [blueprint](/skills/blueprint/); a tiny one is jus
 
 - **[root-cause](/skills/root-cause/)**: a bug found along the way gets its cause proven first,
   then a regression test and a fix at the source, using prove-build's evidence script.
+- **[verify-ui](/skills/verify-ui/)**: when the change is on a web page, it uses the page in a real
+  browser at phone and desktop width before you review it.
 - **[walkthrough](/skills/walkthrough/)**: before you design a change in code you do not know, it
   explains the path the change will touch, or names the place new code should go.
 - **[restructure](/skills/restructure/)**: when every small change touches the same files, it
