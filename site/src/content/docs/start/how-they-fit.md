@@ -18,6 +18,7 @@ new session, a different agent or a reviewer can pick up where the last one stop
 | The evidence report: per slice, red for the right reason, green, suite and undo check | [prove-build](/skills/prove-build/) | you, the pull request |
 | The reshape hand-over: the module to reshape, the evidence, what must not change, tests replaced, kept and missing | [restructure](/skills/restructure/) | blueprint |
 | `docs/explanations/<slug>.md`: how a part works, stamped with the commit it describes | [walkthrough](/skills/walkthrough/) with `save` | you, the next walkthrough |
+| A README or docs page that matches the code, left uncommitted | [docsmith](/skills/docsmith/) | you, smart-commit |
 | The break report: each break with its command, output and whether the change caused it; repros in the temp folder | [break-it](/skills/break-it/) | you, root-cause, prove-build |
 | The page report: each step at each width, pass or fail, with screenshots in the temp folder | [verify-ui](/skills/verify-ui/) | you, prove-done, root-cause |
 | The bug report: the cause in one sentence, the guesses tested, the regression test's evidence | [root-cause](/skills/root-cause/) | you, the pull request |
