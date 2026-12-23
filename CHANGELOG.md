@@ -4,6 +4,13 @@ One entry per release, per plugin. Newest first. Format: [Keep a Changelog](http
 
 ## dev
 
+### 0.25.0 (2026-12-23)
+- New skill `prune-comments`. It starts when you ask to clean up or check comments, or with `/prune-comments`. Without file names it stays with the comments of the current change, and older ones the change may have made wrong.
+  - **Removes** comments that repeat the code, tell its history, or switch code off.
+  - **Asks** before correcting a wrong comment or touching a doubtful one.
+  - **Keeps** reasons, warnings and facts from outside. For a rule that nothing enforces, it offers a check.
+  - **Proves it:** `scripts/prune_comments.py` compares the code without its comments before and after, and fails when code changed, a file out of scope was edited, or a comment that a tool reads is gone.
+
 ### 0.24.0 (2026-12-23)
 - New skill `docsmith`: writes, repairs or reviews a README or docs page. It starts when you ask, or with `/docsmith`; `review` reports only, `new` writes from the ground up.
   - **Held against the code:** `scripts/docsmith.py check` compares links, heading anchors, paths (upper and lower case included), npm scripts, make targets, options, setting names and the licence with the repository. It runs nothing from the page.

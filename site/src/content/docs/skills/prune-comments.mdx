@@ -1,0 +1,126 @@
+---
+title: prune-comments
+description: Removes comments that only repeat the code, asks about the wrong ones, keeps the reasons, and proves that no code changed.
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import SkillFacts from '../../../components/SkillFacts.astro';
+
+**Keep the comments that say something.** Claude goes through the comments of your change, takes out
+the ones that repeat the code, and asks you about the ones that are wrong. A script then proves that
+no code moved.
+
+```text
+/dev:prune-comments
+/dev:prune-comments src/billing
+```
+
+<SkillFacts
+	kind="skill"
+	since="0.25.0"
+	starts="When you ask to clean up or check comments, or with <code>/dev:prune-comments</code>"
+	reads="the comments your branch added, older ones beside changed code, and the code around them"
+	writes="comments only, left uncommitted"
+	needs="<code>python3</code> and <code>git</code>"
+	path="skills/prune-comments"
+/>
+
+## What happens to a comment
+
+| Comment | Outcome |
+|---|---|
+| `// filter the invoices` above `invoices.filter(…)` | removed |
+| `// Changed from 3 to 5 as requested` | removed: version control knows |
+| Code that this change switched off | removed |
+| `// Tries three times` above a loop that runs five times | **you are asked**, with a new text |
+| `// TODO: remove once we have French rates`, and they exist now | **you are asked**, with what was found |
+| `// Rounds up, because the tax office rejects a file one cent short` | kept |
+| `// Must be called after dueReminders` | kept, and a check is offered that would enforce it |
+| `// eslint-disable-next-line no-console` | kept: a tool reads it |
+
+## Example
+
+<Tabs>
+<TabItem label="The report">
+
+```text
+I removed 8 comments from src/reminders.js, src/send.js and
+test/reminders.test.js. The comment check confirmed that only comments
+changed.
+
+Needs your answer
+1. src/send.js:5 says "Tries three times", but the loop tries five.
+   I propose: "Tries five times, 7 s apart, then gives up and returns false."
+2. src/reminders.js:23 says it "returns the number of unsent reminders",
+   but it returns the number sent. I propose removing the comment.
+3. src/reminders.js:26 has a TODO to remove skipCountries once French
+   rates exist. rates.js has them now, and nothing uses skipCountries.
+
+Kept
+- remind must run on the result of dueReminders. Nothing enforces that; a
+  check in remind that rejects paid invoices would catch the worst mistake.
+```
+
+Shortened.
+
+</TabItem>
+<TabItem label="The proof">
+
+When code slipped in with the comments:
+
+```text
+WRONG  a.js: code changed, was: 'return limit ;', is: 'return limit + 1 ;'
+WRONG  a.js: a comment that a tool reads is gone or changed: '// eslint-disable-line'
+WRONG  b.py: edited, but it was not in scope
+not proven: see above
+```
+
+And when it did not:
+
+```text
+8 comment(s) removed or reworded, 0 new or reworded, 8 kept in the edited files
+proven: only comments changed, and every comment a tool reads is still there
+```
+
+</TabItem>
+<TabItem label="Without the skill">
+
+On a small branch it was close to a tie. All eight runs, four with the skill and four without, removed
+the same eight useless comments and lost no useful one. The difference: without the skill, the wrong
+comments were rewritten without asking.
+
+On 200 comments in five real hooks, that difference mattered. One comment says that `/home` is a
+symlink on macOS, which is true. Without the skill, Haiku "corrected" it to something false in 3 of 4
+runs. With the skill it did so in none of 6: it looked at the machine, or left the line alone.
+
+Without the skill, Claude found about as many comments that really were wrong. It is not better at
+spotting them with the skill; it is more careful about changing them.
+
+</TabItem>
+</Tabs>
+
+## How it works
+
+1. **Lists** the comments in scope, and keeps a copy of the files in the temp folder.
+2. **Sorts** each one by reading the code around it.
+3. **Removes** the clear ones, and only those.
+4. **Proves it** by comparing the code without its comments, before and after.
+5. **Reports and asks** about the rest in one message.
+
+It reads JavaScript, TypeScript, JSX, Python, Go, Rust, Java, Kotlin, C, C++, C#, Swift, PHP, Ruby,
+shell, SQL, CSS, HTML, YAML and more. We tried the reading on 4,000 JavaScript and TypeScript files:
+with all 37,000 comments taken out, a compiler gave the same result for every file it could read. The
+other languages have unit tests, YAML also a run on 24 real files.
+
+<Aside title="A proof about code, not about wording">
+The script proves that the code is the same. It cannot tell whether a removed comment was useful: look
+at the diff for that.
+</Aside>
+
+For a large folder, go part by part: on 200 comments at once, one run read only some of them closely,
+and said so.
+
+## When to skip it
+
+For documentation pages, use [docsmith](/skills/docsmith/). To make confusing code clearer instead of
+explaining it, use [restructure](/skills/restructure/).
