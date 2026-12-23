@@ -4,6 +4,14 @@ One entry per release, per plugin. Newest first. Format: [Keep a Changelog](http
 
 ## dev
 
+### 0.24.0 (2026-12-23)
+- New skill `docsmith`: writes, repairs or reviews a README or docs page. It starts when you ask, or with `/docsmith`; `review` reports only, `new` writes from the ground up.
+  - **Held against the code:** `scripts/docsmith.py check` compares links, heading anchors, paths (upper and lower case included), npm scripts, make targets, options, setting names and the licence with the repository. It runs nothing from the page.
+  - **Commands tried:** after your yes, `try` runs the page's commands in a clean temporary copy with an empty home folder and without your environment variables. `--serve` keeps a server up for the commands after it. Commands that need admin rights, publish or reach a live service are refused.
+  - **A fresh reader:** a new page or rewrite can be given to a subagent that sees only the page.
+  - **Nothing lost quietly:** true facts stay, and a reason the code cannot confirm is kept and raised with you.
+- `brief` and `create-pr` follow the same plain-sentence rules.
+
 ### 0.23.0 (2026-12-23)
 - New skill `prove-idea` (a spike or prototype). It starts when you ask to try something first, or with `/prove-idea`, and answers one question with throwaway code:
   - **Rule first:** the question and what decides it are written down before any code. `scripts/prove_idea.py` refuses "it works" when nothing was run.

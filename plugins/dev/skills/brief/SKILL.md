@@ -42,7 +42,8 @@ user to confirm or correct. This is the only question the skill asks on its own.
 Done when: the user has confirmed the seams, or named different ones.
 
 ### 3. Draft the brief
-Fill [brief-template.md](references/brief-template.md). The parts that carry the weight:
+Fill [brief-template.md](references/brief-template.md), in the plain sentences of
+[docsmith's rules](../docsmith/references/rules.md). The parts that carry the weight:
 - **Goal**: one sentence a reviewer could test.
 - **Acceptance tests**: 3 to 10 `Given / When / Then` lines, numbered `AT1`, `AT2`, each naming
   its seam. Every test comes from something the conversation decided; a behaviour nobody decided

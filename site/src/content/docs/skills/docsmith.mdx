@@ -1,0 +1,139 @@
+---
+title: docsmith
+description: Writes or repairs a README or docs page, holds every link, path and command against the code, and tries the commands in a clean copy.
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import SkillFacts from '../../../components/SkillFacts.astro';
+
+**Docs that are still true.** Claude compares the page with the code, fixes what is wrong, and leaves
+the good sentences alone. After your yes it runs the page's own commands in a clean copy, the way a
+new reader would.
+
+```text
+/dev:docsmith README.md
+/dev:docsmith docs/setup.md review
+/dev:docsmith README.md new
+```
+
+<SkillFacts
+	kind="skill"
+	since="0.24.0"
+	starts="When you ask to write, update or review docs, or say they are out of date; or with <code>/dev:docsmith</code>"
+	reads="the page, the code it describes, your style guide if there is one"
+	writes="the page, left uncommitted; nothing with <code>review</code>"
+	needs="<code>python3</code> and <code>git</code>"
+	path="skills/docsmith"
+/>
+
+| Word | What it does |
+|---|---|
+| (none) | fixes the page and explains the changes |
+| `review` | lists the problems with a better text for each, changes nothing |
+| `new` | a new page, or a rewrite: agrees the reader and the sections with you first |
+
+## Example
+
+A small bookmark tool whose README had fallen behind the code.
+
+<Tabs>
+<TabItem label="The check">
+
+```text
+WRONG line 9: `npm start`: package.json has no "start" script (it has: dev, seed, test)
+WRONG line 12: /Users/marek: a path on one person's machine
+WRONG line 29: docs/api.md: no such file
+WRONG line 29: link docs/http.md#adding-links: no heading gives #adding-links
+WRONG line 29: scripts/seed-demo.js: no such file
+WRONG line 33: says Apache, but LICENSE is a different licence
+LOOK  line 3: count "3 commands": hold it against the code
+LOOK  line 27: LINKSHELF_READONLY: named here, but nowhere in the code
+```
+
+`WRONG` is certain. `LOOK` is for Claude to settle by reading the code. Things a script cannot see,
+such as a wrong default port or a required setting nobody mentions, come from that reading.
+
+</TabItem>
+<TabItem label="The commands">
+
+```text
+a clean copy with 12 file(s), an empty home folder
+
+[1] line 12: cp linkshelf.example.json linkshelf.json
+    exit 0, 0.0s
+[2] line 13: node src/cli.js add https://example.com --tag demo
+    saved #1
+    exit 0, 0.0s
+[3] line 14: node src/cli.js list
+    #1 https://example.com demo
+    exit 0, 0.0s
+[4] line 26: npm run dev
+    linkshelf on http://localhost:4410
+    running; it stays up for the commands after it
+
+everything picked was run
+```
+
+A file that git ignores is missing in the copy, as it is for someone who has just cloned.
+
+</TabItem>
+<TabItem label="The fresh reader">
+
+A subagent got the new README and nothing else, with six tasks. It could not say:
+
+- what to do when the port is already in use
+- how to remove a tag
+- what happens when you add a link that is already saved
+
+Those went into the page. A second reader then did all three.
+
+</TabItem>
+<TabItem label="Without the skill">
+
+Claude is good at this without help. On a docs folder with 16 planted errors, Haiku fixed all 16 in
+3 of 4 runs without the skill (15 in the other) and in 3 of 3 with it. Sonnet and Haiku also repaired the README well on
+their own, and often tried the commands by themselves.
+
+What the skill added in our runs:
+
+- **The reasons stayed.** The old README said why the tool uses a JSON file. Run by name, Haiku kept
+  the whole reason in 3 of 3 runs. Without the skill it did so in 2 of 7.
+- **You are asked first** before anything from the page is run.
+- **The fresh reader**, which found three gaps in a page that had passed every other check.
+
+It costs a little more time. With the fresh reader it costs two to three times as much.
+
+</TabItem>
+</Tabs>
+
+## How it works
+
+1. **Names the reader** and what they came to do.
+2. **Collects what is true**: runs the check, then reads the code the page describes. What only you
+   can know, it asks.
+3. **Looks at the kind of page**: a lesson, a task guide, a reference or an explanation. If a page
+   mixes them, it proposes a split and waits.
+4. **Edits** by a short list of [plain-language
+   rules](https://github.com/AIDevBuilds/skills/blob/main/plugins/dev/skills/docsmith/references/rules.md).
+   Your repository's own style wins.
+5. **Checks again**, and tries the commands you agree to.
+6. **Gives a new page to a fresh reader**, or offers to.
+
+<Aside type="caution" title="The clean copy is not a sandbox">
+Commands run with an empty home folder and without your environment variables, and commands that need
+admin rights, publish something or reach a live service are refused. A script can still do anything
+your account can do, so read the list before you say yes.
+</Aside>
+
+## Good to know
+
+- Haiku started the skill by itself on a docs folder in 3 of 3 runs, and on a single README in 2 of
+  6. Use the name to be sure.
+- Claude sometimes offers the fresh reader instead of starting it. Ask for it when you want it.
+- Links to other websites are counted, not opened.
+
+## When to skip it
+
+For a typo, a changelog ([release](/skills/release/) writes it) or a pull request text
+([create-pr](/skills/create-pr/)). To understand code rather than document it, use
+[walkthrough](/skills/walkthrough/).

@@ -67,7 +67,8 @@ Done when: the label list is final, possibly empty.
 ### 7. Write the title and body
 Title: imperative, at most 72 characters, from the single commit or the common theme of several.
 Keep a conventional prefix only if the repo's commits use them. Body: follow
-[references/body-template.md](references/body-template.md). Every statement comes from steps 2-5;
+[references/body-template.md](references/body-template.md), in the plain sentences of
+[docsmith's rules](../docsmith/references/rules.md). Every statement comes from steps 2-5;
 anything only the author knows is left as a `TODO:` line for them. Add no tool or AI
 attribution unless the repo's own instructions ask for it.
 Done when: title and body are written and every section in the template is filled or removed.

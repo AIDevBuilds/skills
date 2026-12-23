@@ -51,6 +51,7 @@ export default defineConfig({
 						{ label: 'root-cause', slug: 'skills/root-cause' },
 						{ label: 'restructure', slug: 'skills/restructure' },
 						{ label: 'walkthrough', slug: 'skills/walkthrough' },
+						{ label: 'docsmith', slug: 'skills/docsmith' },
 					],
 				},
 				{
