@@ -10,6 +10,7 @@ One script for four hook events (it reads hook_event_name from the payload on st
 The gate, for an edit to a source file:
   no test has run in this session           -> block
   last run red (failed on an assertion)     -> allow; warn if no failing test names the file
+  last run ran no tests                     -> block: run the test for this behaviour
   last run failed before any assertion      -> allow with a warning: add only what lets it run
   last run green, the edit adds a function
     or a branch, or creates a file           -> block: new behaviour needs a failing test first

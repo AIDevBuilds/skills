@@ -4,6 +4,14 @@ One entry per release, per plugin. Newest first. Format: [Keep a Changelog](http
 
 ## dev
 
+### 0.25.1 (2026-12-23)
+- Fix: `shell-safety` let some deletes through that destroy the repository's `.git` folder. It now blocks:
+  - `find . -delete`, `find . -type f -delete` and `find . -type d -empty -delete` from the project folder, and any other `find` whose conditions reach `.git`. Finds that leave `.git` out still pass, such as `find . -name '*.pyc' -delete`.
+  - patterns and lists that match it: `rm -rf .g*`, `rm -rf {.git,dist}`.
+- Fix: `shell-safety` and `git-safety` lost track of a command after an escaped or quoted operator, so `find ~ \( -name x \) -delete` was not checked at all.
+- Fix: `prove-done` accepted "because there are no tests" as a reason for not running anything in a project that has tests. It now asks once.
+- The descriptions inside the hooks match what they do again, and the `shell-safety` pages say what it does not look at.
+
 ### 0.25.0 (2026-12-23)
 - New skill `prune-comments`. It starts when you ask to clean up or check comments, or with `/prune-comments`. Without file names it stays with the comments of the current change, and older ones the change may have made wrong.
   - **Removes** comments that repeat the code, tell its history, or switch code off.

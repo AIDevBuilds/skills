@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
-"""shell-safety: a PreToolUse hook that stops shell commands which read credentials, delete or
-overwrite outside the project, or run a downloaded script.
+"""shell-safety: a PreToolUse hook that stops shell commands which read credentials, delete
+outside the project or inside its .git folder, change permissions or owners of whole folders
+outside it, write to disks, or run a downloaded script. It does not look at `>`, `cp` or `mv`
+over a file outside the project.
 
 Reads the hook payload on stdin. Secrets and download-to-shell are matched in the command text,
 so interpreter one-liners and `bash -c "$(curl ...)"` are caught. Deletes are judged on the parsed
@@ -9,7 +11,7 @@ inside the project or the system temp folder. On a match it prints a deny decisi
 names the rule and a safer way; otherwise it prints nothing. Always exits 0.
 
 Settings:
-  SHELL_SAFETY=0 (or off, false)   turn the hook off.
+  SHELL_SAFETY=0 (or off, no, false)   turn the hook off.
   <project>/.claude/shell-safety.json, all keys optional:
     {"on": true,
      "allowPaths": ["~/scratch"],           extra places deletes may touch
@@ -19,6 +21,7 @@ Settings:
 
 from __future__ import annotations
 
+import fnmatch
 import json
 import os
 import re
@@ -32,6 +35,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from shellparse import ParseError, split_with_env  # noqa: E402
 import rules_secrets  # noqa: E402
+from findgit import reaches_git  # noqa: E402
 
 CONFIG = ".claude/shell-safety.json"
 ASK = "If it is really needed, ask the user to run it."
@@ -46,7 +50,7 @@ INTERPRETERS = {"sh", "bash", "zsh", "dash", "ksh", "fish", "python", "python3",
 # Pipe from a downloader into a program: the program and its arguments.
 PIPE_FROM_FETCH = re.compile(
     rf"\b{FETCHERS}\b[^|;&\n]*\|\s*((?:sudo\s+(?:-\S+\s+)*)?(?:env\s+(?:\S+=\S*\s+)*)?)(\S+)([^|;&\n]*)")
-# A shell or `source` reading a download through <(...), $(...) or backticks.
+# A shell, an interpreter, `eval` or `source` reading a download through <(...), $(...) or backticks.
 SUBST_FETCH = re.compile(
     rf"(?:\b(?:ba|z|da|k)?sh\b|\bsource\b|(?:^|[;&|(]\s*)\.\s|\beval\b|\bpython3?\b|\bnode\b|\bperl\b|\bruby\b)"
     rf"[^;&|\n]*(?:<\(|\$\(|`)\s*(?:\S+\s+)*?{FETCHERS}\b")
@@ -162,9 +166,27 @@ def place(path: str, glob: bool, ctx: Context) -> str | None:
     return "F02", "it is outside the project and the temp folder"
 
 
+def has_git(ctx: Context) -> bool:
+    return os.path.lexists(os.path.join(ctx.project, ".git")) or not os.path.isdir(ctx.project)
+
+
+def braces(arg: str) -> list[str]:
+    """`{a,b}/c` as the shell reads it: a/c and b/c."""
+    m = re.search(r"(?<!\$)\{([^{}]*,[^{}]*)\}", arg)
+    if not m:
+        return [arg]
+    return [x for part in m[1].split(",") for x in braces(arg[:m.start()] + part + arg[m.end():])][:64]
+
+
+def matches_git(pattern: str) -> bool:
+    """Does the first part of the pattern that holds a wildcard match `.git`? `*` skips dot files."""
+    part = next(p for p in pattern.split("/") if GLOB.search(p))
+    return part.startswith((".", "[")) and fnmatch.fnmatchcase(".git", part.replace("[^", "[!"))
+
+
 def judge_paths(argv: list[str], args: list[str], ctx: Context, env: dict[str, str],
                 cwd: str | None, rule_hint: str) -> tuple[str, str] | None:
-    for arg in args:
+    for arg in (one for a in args for one in braces(a)):
         try:
             path, glob = target(arg, ctx, env, cwd)
         except Unknown as exc:
@@ -175,6 +197,8 @@ def judge_paths(argv: list[str], args: list[str], ctx: Context, env: dict[str, s
         if bare in {".*", "..*"}:
             return "F03", f"`{arg}` can match `..` in some shells. Name the files."
         found = place(path, glob, ctx)
+        if glob and not found and path == ctx.project and has_git(ctx) and matches_git(expand(arg, ctx, env)):
+            found = "F04", "it matches the repository's .git folder, which holds all unpushed history"
         if found:
             rule, why = found
             return rule, f"{rule_hint} `{arg}` ({path}): {why}. {ASK}"
@@ -220,8 +244,13 @@ def rule_find(argv: list[str], ctx, env, cwd, command: str):
             path, _ = target(start, ctx, env, cwd)
         except Unknown as exc:
             return "F05", f"its start folder cannot be checked: {exc}. Write the path out in full."
+        git_dir = os.path.join(ctx.project, ".git")
+        if (path == ctx.project and has_git(ctx)
+                and reaches_git(args, start, os.path.relpath(git_dir, path))):
+            return "F04", (f"it also deletes in the repository's .git folder, which holds all unpushed history. "
+                           f"Add `-not -path '*/.git/*' -not -name .git` before the action, or name a folder below `{start}`.")
         if path == ctx.project or any(path == r for r in ctx.temps + ctx.allow_paths):
-            continue  # matches inside the project or temp folder
+            continue  # the project, a temp folder or an allowed one: its contents may go
         found = place(path, False, ctx)
         if found:
             rule, why = found

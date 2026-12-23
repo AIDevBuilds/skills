@@ -24,6 +24,9 @@ _SUBST = re.compile(r"\$\(([^()]*)\)|`([^`]*)`")
 _HEREDOC = re.compile(r"<<-?\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\1")
 _ASSIGN = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
 _MAX_DEPTH = 6
+_OPERATORS = SEP_CHARS | {"<", ">"}
+_HIDE = {ord(c): 0xE000 + ord(c) for c in _OPERATORS}
+_SHOW = {v: k for k, v in _HIDE.items()}
 
 
 class ParseError(ValueError):
@@ -65,8 +68,37 @@ def _strip_heredocs(text: str) -> tuple[str, list[str]]:
     return "\n".join(kept), scripts
 
 
+def _hide_literal_operators(text: str) -> str:
+    """`\\(`, `\\;` and `'('` are plain words, not shell operators, but shlex drops the quoting.
+    They become private characters here, and `_SHOW` turns them back once the text is split."""
+    out: list[str] = []
+    i = 0
+    while i < len(text):
+        c = text[i]
+        if c == "\\":
+            out.append(text[i + 1].translate(_HIDE) if text[i + 1:i + 2] in _OPERATORS else text[i:i + 2])
+            i += 2
+        elif c in "'\"":
+            end = i + 1
+            while end < len(text) and text[end] != c:
+                end += 2 if c == '"' and text[end] == "\\" else 1
+            body = text[i + 1:end]
+            out.append(body.translate(_HIDE) if body and end < len(text) and set(body) <= _OPERATORS
+                       else text[i:end + 1])
+            i = end + 1
+        elif c == "#" and (i == 0 or text[i - 1] in " \t\r" or text[i - 1] in _OPERATORS):
+            end = text.find("\n", i)
+            end = len(text) if end < 0 else end
+            out.append(text[i:end])
+            i = end
+        else:
+            out.append(c)
+            i += 1
+    return "".join(out)
+
+
 def _tokens(text: str) -> list[str]:
-    lex = shlex.shlex(text, posix=True, punctuation_chars=";&|()<>\n")
+    lex = shlex.shlex(_hide_literal_operators(text), posix=True, punctuation_chars=";&|()<>\n")
     lex.whitespace = " \t\r"
     lex.whitespace_split = True
     lex.commenters = "#"
@@ -160,7 +192,7 @@ def split_with_env(text: str, depth: int = 0,
                    env: dict[str, str] | None = None) -> list[tuple[dict[str, str], list[str]]]:
     """Every simple command in `text` as (environment, argv): the `VAR=value` words in front of
     it, from `env VAR=value`, from an outer command (`X=1 bash -c '...'`) and from an earlier
-    `export VAR=value` in the same text."""
+    `VAR=value` or `export VAR=value` in the same text."""
     if depth > _MAX_DEPTH or not text.strip():
         return []
     env = dict(env or {})
@@ -172,6 +204,7 @@ def split_with_env(text: str, depth: int = 0,
     for match in _SUBST.finditer(text):
         result.extend(split_with_env(match.group(1) or match.group(2) or "", depth + 1, env))
     for seg in _segments(_tokens(text)):
+        seg = [w.translate(_SHOW) for w in seg]
         found = _unwrap(seg, depth, env)
         if not found and seg and all(_ASSIGN.match(w) for w in seg):
             for w in seg:  # `OUT=dist; rm -rf "$OUT"`: a shell variable for later commands

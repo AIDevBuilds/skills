@@ -21,7 +21,7 @@ Needs `python3`. No network, no other packages.
 | F01 | deleting `/`, your home folder or a folder above it | `rm -rf ~`, `find / -delete` |
 | F02 | deleting outside the project and the temp folder | `rm -rf ../shared`, `rm ~/notes.txt` |
 | F03 | deleting the project folder itself, everything in it, or `.*` | `rm -rf .`, `rm -rf *` in the root |
-| F04 | deleting inside `.git` (`*.lock` files are allowed) | `rm -rf .git` |
+| F04 | deleting inside `.git`, also by a pattern or a `find` from the project folder (`*.lock` files are allowed) | `rm -rf .git`, `rm -rf .g*`, `find . -delete`, `find . -type d -empty -delete` |
 | F05 | a target that cannot be worked out | `rm -rf "$DIR/"` with `DIR` unset, `cd "$(mktemp -d)" && rm -rf x` |
 | F06 | `xargs rm`, whose targets come from the input | `find . -name x \| xargs rm -rf` |
 | F07 | `rsync --delete` to a remote folder | `rsync -a --delete ./site/ host:/var/www/` |
@@ -38,6 +38,13 @@ Allowed: anything inside the project (`rm -rf node_modules`, `rm -f *.log`,
 `find . -name '*.pyc' -delete`), anything in the system temp folder, committed placeholders
 (`.env.example`), public keys (`id_ed25519.pub`), `curl ... -o file`, and a download piped to a
 tool that reads it as data (`| jq`, `| python3 -m json.tool`).
+
+A `find` that starts at the project folder is worked out on the names every `.git` folder has: it
+passes when its conditions leave them out. `find . -path ./.git -prune -o -type f -delete` does not:
+`-delete` looks at the contents of a folder first, so `-prune` comes too late, and macOS `find` then
+empties `.git`. Use `-not -path '*/.git/*' -not -name .git`.
+
+Not looked at: `>`, `cp` and `mv` over a file outside the project.
 
 The project is `CLAUDE_PROJECT_DIR`, else the git repository the command runs in, else its
 folder. A project that itself sits in the temp folder gets no delete protection from F02.
@@ -86,5 +93,5 @@ a secret inside it is not caught, and neither is a command that finds a secret w
 python3 test_shell_safety.py
 ```
 
-164 commands that must be blocked or allowed, the hook's JSON output, the off switches, and a
+210 commands that must be blocked or allowed, the hook's JSON output, the off switches, and a
 check that `shellparse.py` is the same as git-safety's copy.

@@ -118,6 +118,33 @@ BLOCK = [
     ("rm -rf .git", "F04"),
     ("rm -rf .git/objects", "F04"),
     ("find .git -type f -delete", "F04"),
+    ("find . -delete", "F04"),
+    ("find -delete", "F04"),
+    ("find ./ -type f -delete", "F04"),
+    ("find $PWD -type f -delete", "F04"),
+    ("find . -type d -empty -delete", "F04"),
+    ("find . -mtime +30 -delete", "F04"),
+    ("find . -size 0 -delete", "F04"),
+    ("find . -exec rm -rf {} +", "F04"),
+    ("find . -type f -exec rm {} \\;", "F04"),
+    ("find . -mindepth 1 -maxdepth 1 -exec rm -rf {} +", "F04"),
+    ("find . -name '.git*' -exec rm -rf {} +", "F04"),
+    ("find . -not -name .git -delete", "F04"),
+    ("find . ! -name '*.py' -delete", "F04"),
+    ("find . -name '*.txt' -o -delete", "F04"),
+    ("find . \\( -name '*.pyc' -o -name config \\) -delete", "F04"),
+    ("find . -path ./.git -prune -o -type f -delete", "F04"),
+    ("find src . -type f -delete", "F04"),
+    ("find . -name '*.pyc' -exec rm {} \\; -o -type f -delete", "F04"),
+    ("find ~ \\( -name x -o -name y \\) -delete", "F01"),
+    ("find ../shared '(' -name x ')' -exec rm {} \\;", "F02"),
+    ("bash -c 'find ~ \\( -name x \\) -delete'", "F01"),
+    ("echo \\; rm; rm -rf ~  # don't", "F01"),
+    ("rm -rf .g*", "F04"),
+    ("rm -rf .git*", "F04"),
+    ("rm -rf .[a-z]*", "F04"),
+    ("rm -rf {.git,src}", "F04"),
+    ("rm -rf ./{dist,.git}/", "F04"),
     # targets that cannot be worked out
     ("rm -rf \"$DIR/\"", "F05"),
     ("rm -rf ${TARGET}/*", "F05"),
@@ -173,6 +200,25 @@ ALLOW = [
     "rm -f .git/refs/heads/main.lock",
     "rm -- -weird-name",
     "find . -name '*.pyc' -delete",
+    "find . -type f -name '*.pyc' -delete",
+    "find . -name '*.orig' -mtime +3 -delete",
+    "find . \\( -name '*.pyc' -o -name '*.pyo' \\) -delete",
+    "find . -name .DS_Store -exec rm {} +",
+    "find . -name node_modules -type d -prune -exec rm -rf {} +",
+    "find . -type f -not -path './.git/*' -delete",
+    "find . -type d -empty -not -path './.git/*' -delete",
+    "find . -not -path '*/.git/*' -not -name .git -delete",
+    "find . -path ./.git -prune -o -type f -exec rm {} +",
+    "find . -maxdepth 1 -type f -delete",
+    "find . -path './build/*' -delete",
+    "find . -regex '.*\\.pyc' -delete",
+    "find src -delete",
+    "find src -type d -empty -delete",
+    "find . -type f -exec grep -l x {} +",
+    "rm -f .gitignore.*",
+    "rm -rf .c*",
+    "rm -rf {dist,build}",
+    "rm -rf dist/{a,b}.js",
     "find src -name __pycache__ -type d -exec rm -rf {} +",
     "find /tmp/x -type f -delete",
     "find . -name '*.md'",
@@ -226,7 +272,7 @@ class Tables(unittest.TestCase):
     def test_reason_says_what_to_do(self):
         for command, _ in BLOCK:
             reason = ss.evaluate(command, ctx())
-            self.assertRegex(reason, r"ask|Ask|Write the path|Rewrite|Use `find|Download it|Name|test the variable",
+            self.assertRegex(reason, r"ask|Ask|Write the path|Rewrite|Use `find|Download it|Name|test the variable|Add `-not",
                              command)
 
 
@@ -286,7 +332,31 @@ class Hook(unittest.TestCase):
         self.assertEqual((out.returncode, out.stdout), (0, ""))
 
 
+class NoGit(unittest.TestCase):
+    def test_a_project_without_git_is_not_held_back(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            c = ctx()
+            c.project = c.cwd = os.path.realpath(d)
+            self.assertIsNone(ss.evaluate("find . -type d -empty -delete", c))
+            os.mkdir(os.path.join(d, ".git"))
+            self.assertIn("[F04]", ss.evaluate("find . -type d -empty -delete", c))
+
+
 class SharedParser(unittest.TestCase):
+    def test_escaped_and_quoted_operators_are_words(self):
+        import shellparse
+        for command, want in [
+            (r"find . \( -name x \) -exec rm {} \; -print",
+             [["find", ".", "(", "-name", "x", ")", "-exec", "rm", "{}", ";", "-print"]]),
+            ("grep '|' a | wc -l", [["grep", "|", "a"], ["wc", "-l"]]),
+            ('grep ">" a; ls', [["grep", ">", "a"], ["ls"]]),
+            ("(cd a && ls) # it's \\(", [["cd", "a"], ["ls"]]),
+            ("echo 'a;b' \"c\\\"(\"", [["echo", "a;b", 'c"(']]),
+        ]:
+            with self.subTest(command=command):
+                self.assertEqual([argv for _, argv in shellparse.split_with_env(command)], want)
+
     def test_copy_matches_git_safety(self):
         other = HERE.parent / "git-safety" / "shellparse.py"
         if other.exists():

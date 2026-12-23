@@ -2,7 +2,8 @@
 prove-done hooks, so a test run is read once and judged the same way everywhere.
 
 Nothing here reads the transcript. State holds timestamps, commands (with VAR=value settings
-removed), results and failing test ids, in the system temp folder, one file per session.
+removed), results, failing test ids and file paths (edited files, and files named in a failure),
+in the system temp folder, one file per session.
 Standard library only.
 """
 from __future__ import annotations

@@ -1,6 +1,6 @@
 """Two rule groups for git-safety beyond "destroy":
 
-bypass  Skipping the repo's hooks or commit signing. Always on; GIT_SAFETY_ALLOW cannot let
+bypass  Skipping the repo's hooks or commit signing. On in every mode but `off`; GIT_SAFETY_ALLOW cannot let
         these through, so an allow pattern written for one push cannot open this by accident.
         The user runs such a command in their own terminal when they really mean it.
 hidden  Git settings that make git run another program (the same trick as a `!` alias). Common
