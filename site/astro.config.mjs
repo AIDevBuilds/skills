@@ -18,13 +18,23 @@ export default defineConfig({
 			components: {
 				Footer: './src/components/Footer.astro',
 				SiteTitle: './src/components/SiteTitle.astro',
+				Sidebar: './src/components/Sidebar.astro',
 			},
+			// Shows one plugin's pages at a time in the sidebar below.
+			routeMiddleware: './src/routeData.ts',
 			social: [
 				{ icon: 'github', label: 'GitHub', href: 'https://github.com/AIDevBuilds/skills' },
 				{ icon: 'external', label: 'AIDevBuilds', href: 'https://aidevbuilds.com' },
 			],
 			lastUpdated: true,
 			sidebar: [
+				{
+					label: 'Plugins',
+					items: [
+						{ label: 'dev', slug: 'dev' },
+						{ label: 'agent-kit', slug: 'agent-kit' },
+					],
+				},
 				{
 					label: 'Start here',
 					items: [
@@ -66,7 +76,7 @@ export default defineConfig({
 					],
 				},
 				{
-					label: 'Agents and skills',
+					label: 'Skills',
 					items: [
 						{ label: 'agent-forge', slug: 'skills/agent-forge' },
 						{ label: 'prove-skill', slug: 'skills/prove-skill' },

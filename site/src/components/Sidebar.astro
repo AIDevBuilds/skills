@@ -1,0 +1,14 @@
+---
+// Starlight's side menu, with the plugin switcher above it on phones.
+import Default from '@astrojs/starlight/components/Sidebar.astro';
+import PluginSwitcher from './PluginSwitcher.astro';
+---
+
+<div class="md:sl-hidden phone"><PluginSwitcher /></div>
+<Default><slot /></Default>
+
+<style>
+	.phone {
+		margin-bottom: 1rem;
+	}
+</style>

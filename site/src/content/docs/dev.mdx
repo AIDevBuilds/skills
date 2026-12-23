@@ -1,0 +1,60 @@
+---
+title: dev
+description: Claude Code skills and hooks for software work, from the first brief to the release tag.
+---
+
+import { LinkCard } from '@astrojs/starlight/components';
+import Counts from '../../components/Counts.astro';
+
+Skills and hooks for everyday software work. Write down what was agreed, build it test first, then
+commit, review and release. Nothing is pushed or posted until you say yes.
+
+```text
+/plugin marketplace add AIDevBuilds/skills
+/plugin install dev@aidevbuilds
+```
+
+<Counts plugin="dev" />
+
+## From idea to code
+
+| Name | What it does for you |
+|---|---|
+| [brief](/skills/brief/) | Writes a design conversation down as a brief with numbered acceptance tests; open points stay open |
+| [work-orders](/skills/work-orders/) | Splits a big brief into end-to-end pieces, checked for coverage, cycles and file clashes |
+| [prove-idea](/skills/prove-idea/) | Answers one open question with throwaway code in a separate copy: will it work, does the logic hold, which layout |
+| [blueprint](/skills/blueprint/) | Compares two shapes for a change, writes down the one you pick, builds to it |
+| [prove-build](/skills/prove-build/) | Builds test first, one slice at a time, with each red, green and undo check run and recorded |
+| [break-it](/skills/break-it/) | Attacks a change from several angles; only breaks rerun in a fresh tree are reported |
+| [verify-ui](/skills/verify-ui/) | Uses the page you changed in a real browser, at phone and desktop width, with pass or fail per step |
+| [prove-done](/skills/prove-done/) | Matches each claim in the closing message to the run that proves it, and marks what is unproven |
+| [root-cause](/skills/root-cause/) | Finds a bug's cause before any fix, then fixes it at the source with a regression test seen failing |
+| [restructure](/skills/restructure/) | Finds where the code is hard to change, with measured evidence, and takes one candidate to blueprint |
+| [walkthrough](/skills/walkthrough/) | Explains how a part of the code works, or where new code should live, with every line reference checked |
+| [docsmith](/skills/docsmith/) | Writes or repairs a README or docs page, holds it against the code, and runs its commands in a clean copy after your yes |
+| [prune-comments](/skills/prune-comments/) | Removes comments that only repeat the code, asks about wrong ones, and proves that no code changed |
+
+## Ship a change
+
+| Name | What it does for you |
+|---|---|
+| [smart-commit](/skills/smart-commit/) | One clean commit: no secrets, unrelated changes split, a message in your repo's style |
+| [create-pr](/skills/create-pr/) | A pull request written for the reviewer, with checks run, risk called and the brief linked |
+| [review-pr](/skills/review-pr/) | A read-only review with evidence for every finding and an acceptance map |
+| [trust-audit](/skills/trust-audit/) | Checks what a change brings in from outside: vulnerable, swapped or brand-new packages, and workflows a stranger can abuse |
+| [release](/skills/release/) | Version, changelog and tag that agree, with nothing internal published |
+
+## Hooks
+
+| Name | What it does for you |
+|---|---|
+| [git-safety](/hooks/git-safety/) | Blocks force pushes, discarded work, deletes on GitHub, skipped hooks and unsigned commits |
+| [shell-safety](/hooks/shell-safety/) | Blocks secret reads, deletes outside the project and downloaded scripts piped to a shell |
+| [prove-done](/hooks/prove-done/) | No "done" or "tests pass" when nothing ran after the last code edit |
+| [fail-first](/hooks/fail-first/) | Optional: no new production code until a test has been seen failing |
+| [pr-review-reminder](/hooks/pr-review-reminder/) | Makes sure each new pull request gets reviewed before it reaches you |
+
+## Workflows
+
+<LinkCard title="From idea to working code" description="brief → work-orders → blueprint → prove-build → review" href="/workflows/idea-to-code/" />
+<LinkCard title="Ship a change safely" description="smart-commit → create-pr → review-pr → release" href="/workflows/ship-a-change/" />

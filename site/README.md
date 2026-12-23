@@ -27,7 +27,18 @@ Copy an existing page and keep its four layers:
 3. **How it works**: the steps.
 4. **Reference**: arguments, files, settings, and what it never does.
 
-Add the page to the sidebar in `astro.config.mjs`.
+Add the page to the sidebar in `astro.config.mjs`, and link it from its plugin's page
+(`src/content/docs/<plugin>.mdx`).
+
+## Adding a plugin
+
+1. Add it to `src/data/plugins.ts`: id, title and one or two sentences. Version and counts are read
+   from `plugins/<id>/`.
+2. Write its page, `src/content/docs/<id>.mdx`, with a link to each skill and hook.
+3. Add that page to the Plugins group in `astro.config.mjs`, and its skills as their own group.
+
+The switcher and the home page cards pick it up from there. The side menu shows only the plugin a
+page belongs to (`src/routeData.ts`).
 
 ## Files
 
@@ -36,6 +47,9 @@ Add the page to the sidebar in `astro.config.mjs`.
 | `astro.config.mjs` | Site settings and sidebar |
 | `src/content/docs/` | The pages |
 | `src/components/SkillFacts.astro` | The at-a-glance box |
+| `src/data/plugins.ts` | The plugins, with version and counts read at build time |
+| `src/routeData.ts` | Limits the side menu to one plugin |
+| `src/components/PluginSwitcher.astro` | The plugin menu in the header |
 | `src/styles/brand.css` | Colours and fonts matched to aidevbuilds.com |
 | `scripts/sync-changelog.mjs` | Writes the Changelog page from `../CHANGELOG.md` (the page is gitignored) |
 | `scripts/check-pages.mjs` | Fails when a skill, hook or agent has no page |
