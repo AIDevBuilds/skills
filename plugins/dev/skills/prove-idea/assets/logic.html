@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Throwaway model</title>
+<!-- Throwaway page. Edit only the two scripts marked EDIT. No network, no libraries. -->
+
+<!-- EDIT 1: the logic. Plain functions, no page access: check_model.mjs runs it without a browser. -->
+<script id="model">
+const model = {
+  question: 'Can an order be cancelled after it has shipped?',
+  initial: { status: 'placed', refunded: false },
+  // Each action gets the state and its inputs and returns the new state, or calls refuse('why').
+  actions: {
+    ship: { label: 'Ship it', run: (s) => s.status === 'placed' ? { ...s, status: 'shipped' } : refuse(`a ${s.status} order cannot ship`) },
+    cancel: { label: 'Cancel', run: (s) => s.status === 'cancelled' ? refuse('already cancelled') : { ...s, status: 'cancelled' } },
+    refund: { label: 'Refund', run: (s) => s.refunded ? refuse('already refunded') : { ...s, refunded: true } },
+    // inputs: { amount: { try: [1, 50], label: 'Amount' } }  `try` lists the values worth testing
+  },
+  // What must be true in every state that can be reached. The checker looks for a way to break them.
+  rules: [
+    { name: 'a refund only follows a cancellation', holds: (s) => !s.refunded || s.status === 'cancelled' },
+  ],
+};
+</script>
+
+<!-- EDIT 2: the stories to walk through. `expect` lists the parts of the state that matter; `refused: true`
+     means the action must be turned down. -->
+<script id="stories">
+const stories = [
+  { name: 'Normal order', steps: [{ do: 'ship', expect: { status: 'shipped' } }] },
+  { name: 'Change of mind', steps: [{ do: 'cancel', expect: { status: 'cancelled' } }, { do: 'refund', expect: { refunded: true } }] },
+  { name: 'Too late?', steps: [{ do: 'ship', expect: { status: 'shipped' } }, { do: 'cancel', refused: true }] },
+];
+</script>
+
+<style>
+  :root { color-scheme: light dark; --line: light-dark(#d5d8e0, #3a3d47); --soft: light-dark(#f4f5f9, #1d1f26); --ok: light-dark(#1a7f45, #5fd08d); --bad: light-dark(#b3261e, #ff8a80); --hot: light-dark(#fff1c2, #4a3d10); }
+  * { box-sizing: border-box; }
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 960px; margin: 0 auto; padding: 24px 16px 48px; }
+  .tag { font-size: 13px; opacity: .75; } h1 { font-size: 26px; line-height: 1.25; margin: 4px 0 20px; } h2 { font-size: 17px; margin: 0 0 10px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+  section { border: 1px solid var(--line); border-radius: 12px; padding: 16px; min-width: 0; }
+  table { width: 100%; border-collapse: collapse; } td { padding: 6px 8px; border-top: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; } td:last-child { font-family: ui-monospace, monospace; }
+  tr.changed { background: var(--hot); }
+  button { font: inherit; padding: 8px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--soft); color: inherit; cursor: pointer; }
+  button:hover { border-color: currentColor; } button[aria-pressed=true] { outline: 2px solid currentColor; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; } input, select { font: inherit; padding: 6px 8px; width: 7em; }
+  ol { margin: 0; padding-left: 22px; } li { margin: 4px 0; } .ok { color: var(--ok); } .bad { color: var(--bad); } [role=status] { min-height: 1.5em; }
+</style>
+</head>
+<body>
+<div class="tag">Throwaway model: nothing here is saved or real</div>
+<h1 id="question"></h1>
+<div class="grid">
+  <section><h2>Now</h2><table><tbody id="state"></tbody></table><p id="rules"></p></section>
+  <section><h2>Try it</h2><div id="actions"></div><p role="status" id="said"></p><button id="reset">Start again</button></section>
+  <section><h2>Stories</h2><div class="row" id="tabs"></div><ol id="steps"></ol><p id="verdict"></p></section>
+  <section><h2>What happened</h2><ol id="log"></ol></section>
+</div>
+<script>
+class Refused extends Error {}
+const refuse = (why) => { throw new Refused(why); };
+const $ = (id) => document.getElementById(id);
+const copy = (x) => structuredClone(x);
+const show = (v) => typeof v === 'string' ? v : JSON.stringify(v);
+const add = (parent, tag, text = '', cls = '') => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; parent.append(e); return e; };
+const step = (state, name, inputs) => { try { return { state: model.actions[name].run(copy(state), inputs ?? {}) }; } catch (e) { if (e instanceof Refused) return { state, refused: e.message }; throw e; } };
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+let state = copy(model.initial), before = state;
+
+function draw() {
+  $('state').textContent = '';
+  for (const [k, v] of Object.entries(state)) { const r = add($('state'), 'tr', '', same(v, before[k]) ? '' : 'changed'); add(r, 'td', k); add(r, 'td', show(v)); }
+  const broken = (model.rules ?? []).filter((r) => !r.holds(state));
+  $('rules').textContent = broken.length ? `Broken rule: ${broken.map((r) => r.name).join('; ')}` : 'All rules hold';
+  $('rules').className = broken.length ? 'bad' : 'ok';
+}
+function act(name, inputs) {
+  const r = step(state, name, inputs);
+  before = state; state = r.state;
+  const label = model.actions[name].label ?? name, given = inputs && Object.keys(inputs).length ? ` (${Object.values(inputs).map(show).join(', ')})` : '';
+  $('said').textContent = r.refused ? `Turned down: ${r.refused}` : `${label}: done`;
+  add($('log'), 'li', `${label}${given}: ${r.refused ? `turned down, ${r.refused}` : 'done'}`, r.refused ? 'bad' : '');
+  draw(); return r;
+}
+function reset() { state = before = copy(model.initial); $('log').textContent = $('said').textContent = ''; draw(); }
+function play(story, button) {
+  for (const b of $('tabs').children) b.setAttribute('aria-pressed', b === button);
+  reset(); if (story.start) { state = before = { ...state, ...copy(story.start) }; }
+  $('steps').textContent = ''; let wrong = 0;
+  for (const s of story.steps) {
+    const r = act(s.do, s.with), off = s.refused ? (r.refused ? '' : 'expected it to be turned down, but it went through')
+      : r.refused ? `turned down: ${r.refused}` : Object.entries(s.expect ?? {}).filter(([k, v]) => !same(state[k], v)).map(([k, v]) => `${k} is ${show(state[k])}, expected ${show(v)}`).join('; ');
+    if (off) wrong++;
+    add($('steps'), 'li', `${model.actions[s.do].label ?? s.do}: ${off || 'as expected'}`, off ? 'bad' : 'ok');
+  }
+  $('verdict').textContent = wrong ? `${wrong} surprise${wrong > 1 ? 's' : ''}: is the model wrong, or the story?` : 'No surprises'; $('verdict').className = wrong ? 'bad' : 'ok';
+}
+$('question').textContent = document.title = model.question;
+for (const [name, a] of Object.entries(model.actions)) {
+  const row = add($('actions'), 'div', '', 'row'), b = add(row, 'button', a.label ?? name), fields = {};
+  for (const [k, i] of Object.entries(a.inputs ?? {})) {
+    const l = add(row, 'label', `${i.label ?? k} `), text = i.try.some((v) => typeof v !== 'number');
+    const f = add(l, text ? 'select' : 'input'); if (text) i.try.forEach((v, n) => { add(f, 'option', show(v)).value = n; }); else { f.type = 'number'; f.step = 'any'; f.value = i.try[0]; }
+    fields[k] = () => text ? i.try[f.value] : Number(f.value);
+  }
+  b.onclick = () => act(name, Object.fromEntries(Object.entries(fields).map(([k, get]) => [k, get()])));
+}
+for (const s of stories) { const b = add($('tabs'), 'button', s.name); b.onclick = () => play(s, b); }
+$('reset').onclick = reset; reset();
+</script>
+</body>
+</html>

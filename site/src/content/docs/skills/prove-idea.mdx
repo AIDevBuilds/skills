@@ -1,0 +1,135 @@
+---
+title: prove-idea
+description: Answers the one question that blocks a design with throwaway code in a separate copy, kept on a local branch and never mixed into your project.
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import { Image } from 'astro:assets';
+import SkillFacts from '../../../components/SkillFacts.astro';
+import page from '../../../assets/prove-idea-logic.png';
+
+**Try it before you build it.** Some call it a spike or a prototype. Claude writes down the question and
+what would decide it, builds the smallest thing that can answer it in a separate copy of your
+repository, and comes back with an answer. Your project stays as it was.
+
+```text
+/dev:prove-idea would SQLite make the account page fast enough?
+/dev:prove-idea do these booking states hold up with partial refunds?
+/dev:prove-idea show me a few layouts for the delivery section
+```
+
+<SkillFacts
+	kind="skill"
+	since="0.23.0"
+	starts="When you ask to try something first (&quot;will this library work for us?&quot;, &quot;prototype this&quot;), or with <code>/dev:prove-idea</code>"
+	reads="your question, the brief, the code it touches"
+	writes="a local branch <code>idea/&lt;name&gt;</code>; <code>docs/findings/&lt;name&gt;.md</code> only after your yes"
+	needs="<code>python3</code> and <code>git</code>; <code>node</code> for the logic checker"
+	path="skills/prove-idea"
+/>
+
+## Three kinds of question
+
+| Question | What you get |
+|---|---|
+| **Will it work?** A library, an API, speed, a limit | a script run against the real size and the awkward cases, held against the rule set beforehand |
+| **Does the logic hold up?** Orders, bookings, permissions | one HTML page to click through, and a checker that looks for a way to break your rules |
+| **What should it look like?** | two or three different layouts on your real page, with screenshots at phone and desktop width |
+
+## Example
+
+<Tabs>
+<TabItem label="Will it work?">
+
+*"Would moving orders from the JSON file to SQLite make the account page lookup fast enough? It has to
+stay under 20 ms with 200,000 orders, and find the same orders as today. Try it first."*
+
+```text
+Yes, but only if you store a lowercased name yourself.
+
+| Lookup                        | Slowest | Names with wrong results |
+| Today (JSON file)             | 65 ms   | (the reference)          |
+| SQLite COLLATE NOCASE         | 7 ms    | 22 of 45                 |
+| SQLite lower()                | 18 ms   | 22 of 45                 |
+| Indexed customer_key column   | 1.3 ms  | 0                        |
+
+The obvious versions fail silently: they only fold A-Z, so some
+customers with names like Zoë or Łukasz would see orders missing. A
+speed test alone would have passed them.
+
+A customer with 20,000 orders took up to 24 ms, over your limit.
+```
+
+</TabItem>
+<TabItem label="Does the logic hold up?">
+
+*"We want to add partial refunds to bookings. Before we build it I want to try out whether the states
+and money rules hold up."*
+
+```text
+Not as the code stands.
+
+Confirm -> pay 100 -> refund 30 -> pay 10
+gives: status "paid", but only 80 is held
+
+With three rule changes, every rule held in all 333 states the model
+can reach.
+```
+
+That case is one of the stories Claude wrote on the page. The checker then tries every action in every
+state it can reach and prints the shortest way to break a rule. Here it found two more problems, which
+the project has today: a negative payment and an overpayment both go through. You get the page to
+click through:
+
+<Image src={page} alt="The throwaway page for partial refunds: the current state of a booking, buttons for each action, and a story whose last step is marked in red as a surprise" width={620} />
+
+</TabItem>
+<TabItem label="Without the skill">
+
+Sonnet answered these questions well without it too: it also found the wrong names and the refund
+problem. What differed:
+
+- **Your project:** for the layouts, in the one run we made, it edited the real cart page and left a prototype file in the
+  project. With the skill the project was untouched.
+- **What is left:** its test code stayed in a temp folder that disappears. With the skill the code,
+  the result and the rule it was held against are on a branch.
+- **The limit** of 20,000 orders for one customer came up in both Sonnet runs with the skill and not in
+  the one without. That is an example, not a rate.
+
+On time there was no clear winner: 72 seconds with the skill and 35 without on the first question, 47
+and 70 on the second.
+
+</TabItem>
+</Tabs>
+
+## How it keeps the answer honest
+
+- **The rule comes first.** "Yes if under 20 ms and the same orders are found" is written before any
+  code, and is not bent afterwards.
+- **"It works" needs a run.** The script refuses a yes or no when nothing was run.
+- **Unclear is an answer.** So are two attempts that failed, with what blocked them.
+- **For logic and layouts you decide.** Claude shows the page, says what surprised it, and waits.
+
+## How it keeps your project clean
+
+The copy is a git worktree in the system temp folder. At the end it becomes one commit on the local
+branch `idea/<name>`, and the copy is removed. Nothing is pushed or merged, and none of your git hooks
+run. The script compares your files, branch and installed packages before and after, and says so if
+anything changed.
+
+<Aside title="Installing something to try it">
+A copy normally shares your installed packages, so an install there would change your project. When a
+question needs a new package, the copy gets its own.
+</Aside>
+
+## After the answer
+
+Say yes and the answer is saved as `docs/findings/<name>.md`, with the runs behind it and what they did
+not show.
+[blueprint](/skills/blueprint/) reads that folder before it draws a design. The real thing is then
+built new, from the answer, not from the throwaway code.
+
+## When to skip it
+
+When the documentation settles the question, or the change is small enough to build and undo. For a
+change that exists already, use [break-it](/skills/break-it/) or [verify-ui](/skills/verify-ui/).

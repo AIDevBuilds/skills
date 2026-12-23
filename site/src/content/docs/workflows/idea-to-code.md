@@ -44,8 +44,8 @@ small change goes straight to [blueprint](/skills/blueprint/); a tiny one is jus
   explains the path the change will touch, or names the place new code should go.
 - **[restructure](/skills/restructure/)**: when every small change touches the same files, it
   finds the module worth reshaping and enters at blueprint with the evidence.
-- **spike** <span class="tag tag-soon">coming</span>: one question blocks the design; answer it
-  with throwaway code, then return.
+- **[prove-idea](/skills/prove-idea/)**: when one question blocks the design, it answers it with
+  throwaway code in a separate copy, then you return to blueprint with the answer.
 
 ## New skills by email
 

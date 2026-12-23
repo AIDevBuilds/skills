@@ -12,15 +12,17 @@ interface Props {
 }
 const { kind, since, starts, needs, writes, reads, path, plugin = 'dev' } = Astro.props;
 const source = `https://github.com/AIDevBuilds/skills/tree/main/plugins/${plugin}/${path}`;
+// The pages pass a little HTML. A placeholder such as <slug> is text, not a tag, so it is escaped here.
+const html = (s: string) => s.replace(/<(?!\/?(?:code|a|strong|em)\b)/g, '&lt;');
 ---
 
 <div class="facts not-content">
 	<dl>
 		<div><dt>Plugin</dt><dd><code>{plugin}</code> · {kind} · since {since}</dd></div>
-		<div><dt>Starts</dt><dd set:html={starts} /></div>
-		{reads && <div><dt>Reads</dt><dd set:html={reads} /></div>}
-		{writes && <div><dt>Writes</dt><dd set:html={writes} /></div>}
-		<div><dt>Needs</dt><dd set:html={needs} /></div>
+		<div><dt>Starts</dt><dd set:html={html(starts)} /></div>
+		{reads && <div><dt>Reads</dt><dd set:html={html(reads)} /></div>}
+		{writes && <div><dt>Writes</dt><dd set:html={html(writes)} /></div>}
+		<div><dt>Needs</dt><dd set:html={html(needs)} /></div>
 		<div><dt>Source</dt><dd><a href={source}>plugins/{plugin}/{path}</a></dd></div>
 	</dl>
 </div>
