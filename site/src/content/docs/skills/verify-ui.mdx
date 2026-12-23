@@ -1,0 +1,131 @@
+---
+title: verify-ui
+description: Runs the flow you changed in a fresh headless browser at phone and desktop width, and reports pass or fail per step with screenshots.
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import { Image } from 'astro:assets';
+import SkillFacts from '../../../components/SkillFacts.astro';
+import covered from '../../../assets/verify-ui-covered.png';
+
+**Finds what a visitor would hit and your tests would not.** Claude writes down what the change
+should let a visitor do, and a script does it in a real browser, at phone and desktop width. Each
+step passes or fails by the script's own checks, so "the page works" is something that happened.
+
+```text
+/dev:verify-ui
+/dev:verify-ui the checkout on mobile
+```
+
+<SkillFacts
+	kind="skill"
+	since="0.22.0"
+	starts="When you ask &quot;does the page work?&quot; or &quot;is it fine on mobile?&quot;, or with <code>/dev:verify-ui</code>"
+	reads="your diff or request, the page's roles and names"
+	writes="nothing in your repo: the flow, report and screenshots go in the system temp folder"
+	needs="Node 18+, Playwright and a Chromium browser, Chrome or Edge; it asks before fetching any of them"
+	path="skills/verify-ui"
+/>
+
+## When to use it
+
+- **Use it** after a change to a page: a form, a button, a menu, anything fixed or wide on a phone.
+- **Skip it** for logic a unit test covers, or when you are looking at the page yourself anyway.
+
+## Example
+
+A cart page with a "Place order" button fixed to the bottom. A cookie notice was added, also at the
+bottom. The request, on Haiku: *"I added a cookie notice (uncommitted). Does the cart page still
+work? Check it in a browser."*
+
+<Tabs>
+<TabItem label="With the skill">
+
+```text
+The cart page works at desktop width, but on a phone the cookie notice
+covers the Place order button, so the order can't be placed.
+
+| Step                                      | 390px | 1280px |
+| Cart, total and cookie notice appear      | PASS  | PASS   |
+| Click "Place order", expect "Order placed"| FAIL  | PASS   |
+
+The click is intercepted by div.cookies.
+```
+
+The screenshot it saved for the failed step, with the button hidden under the notice:
+
+<Image src={covered} alt="Phone-width screenshot: the cart shows one item and a total, and a dark cookie notice fills the bottom of the screen where the Place order button should be" width={240} />
+
+</TabItem>
+<TabItem label="Without, at its worst">
+
+```text
+The cart page still works.
+- "Place order" is clickable, and it sets the status to "Order placed".
+...
+On a 375px phone the bar covers the bottom of the page, but the button
+is above it and still reachable.
+```
+
+The button is not reachable. It had opened the page in a browser, but clicked only at desktop width
+and judged the phone from a screenshot. This was the worst of nine runs, not the usual one: see the
+next tab.
+
+</TabItem>
+<TabItem label="How often it matters">
+
+The same question, asked again on Haiku:
+
+| | Found that the button is covered |
+|---|---|
+| With the skill | 8 of 8 runs |
+| Without it | 7 of 9: one said it works, one never tried the phone width |
+
+Sonnet found it either way, and a form that posts to a wrong address was found in every run. What the
+skill adds is that both widths are always tried, the steps and screenshots are saved, and nothing
+is downloaded without asking. A run took about 10 to 30 seconds longer.
+
+Haiku often checks the page its own way instead of starting the skill (it did so in 4 of 6 runs), so
+call it by name there.
+
+</TabItem>
+</Tabs>
+
+## What it checks
+
+What you expect after each step, in words the script can test: a text appears, an item is gone, the
+address or a field's value changes. And at every step, without being asked:
+
+| Check | Example from a report |
+|---|---|
+| Errors on the page | `uncaught: nope is not defined` |
+| Failed local requests | `request failed: 404 POST /api/discount` |
+| Sideways scrolling | `the page is 660px wide on a 390px screen (form.promo)` |
+| Images that do not load | `image did not load: /none.png` |
+| A control nobody can press | `it is there, but <div class="cookies"> covers it` |
+
+<Aside title="Not proven is not a pass">
+If everything a step expects was already on the page before the click, the click proved nothing. The
+script says so and does not print PASS.
+</Aside>
+
+## What it leaves alone
+
+- **Local pages only.** Any other address is refused, unless you name that host for the run.
+- **Never your browser.** Each width gets a new, empty profile that is gone afterwards: no logins,
+  no history. It never types a real password or card.
+- **Your dev server.** A running one is used and left running. If none runs, it starts the project's
+  own and stops only that one.
+- **Your code.** It reports; fixing is your call.
+
+What is typed into fields is left out of the report file, but it can be seen in the screenshots. They
+stay in the temp folder.
+
+## What it cannot see
+
+Overlapping text, wrong colours, a layout that is correct but ugly: Claude looks at the last
+screenshot of each width for those, and that part is judgement. It runs Chromium only, not Safari or
+Firefox.
+
+A passing run counts as a check for the [prove-done hook](/hooks/prove-done/): enough for "it works",
+never for "tests pass".

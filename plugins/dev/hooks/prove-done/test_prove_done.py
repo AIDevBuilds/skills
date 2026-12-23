@@ -37,7 +37,8 @@ COMMANDS = {
     "run": ["python3 app.py", "python3 -c 'from cart import total; print(total([1]))'", "node demo.js",
             "python3 - <<'EOF2'\nimport cart\nprint(cart.total([1]))\nEOF2", "./run.sh",
             "curl -s http://localhost:3000/health", "npx tsx demo.ts"],
-    None: ["ls", "cat pytest.ini", "grep -rn pytest .", "echo 'npm test'", "git commit -m 'fix; npm test'",
+    "page check": ["node /x/scripts/verify_ui.mjs run /tmp/f.json", 'npx -y -p playwright node "/x y/verify_ui.mjs" run f.json | tail -30'],
+    None: ["ls", "node /x/verify_ui.mjs look http://localhost:3000", "node /x/verify_ui.mjs serve start -- npm run dev", "cat pytest.ini", "grep -rn pytest .", "echo 'npm test'", "git commit -m 'fix; npm test'",
            "pip install pytest", "npm install --save-dev jest", "npm ci", "pytest --version", "python3 --version",
            "which pytest", "pytest --collect-only", "node -v", "ruff format .", "git status", "sed -i '' s/a/b/ x.py",
            "python3 x/proof_log.py red 1 --expect x -- pytest", "python3 x/proof_log.py undo-check 1 -- pytest",
@@ -248,6 +249,19 @@ class Gate(unittest.TestCase):
     def test_running_the_code_counts_for_done(self):
         self.s.edit(); self.s.bash("python3 -c 'import cart; print(cart.total([1]))'", "1")
         self.passed(self.s.stop("Fixed: total([1]) now prints 1."))
+
+    def test_page_check(self):
+        run = "node /x/verify_ui.mjs run f.json"
+        self.s.edit("a.tsx"); self.s.bash(run, "verify-ui: nothing answers at http://localhost:3000", code=2)
+        self.blocked(self.s.stop("Done."), "nothing was run")
+        self.s.bash(run + " | head", "verify-ui: FAIL  http://localhost:3000  widths 390")
+        self.blocked(self.s.stop("Done."), "page check run failed")
+        self.s.bash(run, "verify-ui: PASS  http://localhost:3000  widths 390")
+        self.passed(self.s.stop("Done, the menu now opens on a phone."))
+
+    def test_page_check_is_not_a_test(self):
+        self.s.edit("a.tsx"); self.s.bash("node /x/verify_ui.mjs run f.json", "verify-ui: PASS  x")
+        self.blocked(self.s.stop("Done, all tests pass."), "not a test")
 
     def test_runner_missing_or_no_tests(self):
         self.s.edit(); self.s.bash("python3 -m pytest", "/usr/bin/python3: No module named pytest", code=1)

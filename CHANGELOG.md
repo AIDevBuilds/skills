@@ -4,6 +4,14 @@ One entry per release, per plugin. Newest first. Format: [Keep a Changelog](http
 
 ## dev
 
+### 0.22.0 (2026-12-23)
+- New skill `verify-ui`. It starts when you ask whether a local page works or looks right on mobile, or with `/verify-ui`, and changes no code:
+  - **Run:** `scripts/verify_ui.mjs run` does the visitor's steps in a fresh headless browser at 390 and 1280 pixels and prints PASS, FAIL or NOT PROVEN, with `report.json` and a screenshot per step in the system temp folder.
+  - **Checks:** what each step expects, page errors, failed local requests, sideways scrolling with the element that causes it, images that did not load, and controls covered by another element. A step whose expectations already held before the action proves nothing and is no pass.
+  - **`look`** prints the roles and names on a page; **`serve`** starts the project's dev server when none answers and stops only that one.
+  - **Limits:** local addresses only unless you name a host; a new in-memory profile, never your browser. It uses the project's Playwright and asks before fetching it.
+- `prove-done` hook: a passing `verify-ui` run counts as a check ("it works"), not as "tests pass".
+
 ### 0.21.0 (2026-12-22)
 - New hook `prove-done`, on by default. When Claude is about to end a turn in which code changed, it compares the closing message with the checks that ran since the last edit:
   - **Sent back:** "done" or "fixed" with nothing run, "tests pass" with no test run after the edit, a failed check the message leaves out, a background check still running. The message names the project's own check commands. A bare "I didn't run anything" is asked about once when the project has checks.

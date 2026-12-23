@@ -36,6 +36,7 @@ Needs `python3`. No model call, no network.
   `npm run lint`, `typecheck`, `build`, and so on.
 - **Running the code:** `python3 app.py`, `node demo.js`, `./script.sh`, `curl localhost:...`.
   Enough for "it works", never for "tests pass".
+- **A page check:** a `verify-ui` run, by the verdict its script prints. The same limit applies.
 
 A failure hidden by a pipe (`npm test | tail`) is read from the output. A failing suite is not
 cleared by a green run of one other test, or by lint. A command that only mentions a runner
@@ -66,7 +67,8 @@ Turn it off with `PROVE_DONE=0` in the environment Claude Code runs in (or in `e
 - Whether the check that ran covers the change. The `prove-done` skill handles that part.
 - A closing message in another language, or worded in a way its word lists miss: it passes.
 - A shell command that changes code in a way it does not recognise (`git checkout`, a code
-  generator, a formatter), and checks made with other tools, such as a browser.
+  generator, a formatter), and checks made with other tools, such as a browser (a
+  `verify-ui` run does count).
 
 ## What it keeps
 One file per session in the system temp folder (`prove-done/`): times, edited file paths, check
