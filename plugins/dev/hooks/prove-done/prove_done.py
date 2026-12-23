@@ -10,9 +10,9 @@ One script for four hook events (it reads hook_event_name from the payload on st
 At Stop, when code changed since the last time a turn was let through:
   message claims nothing                                    -> pass
   a check ran after the last edit and passed                -> pass
-  no check after the last edit, message says so             -> pass, but asked once to run it
-                                                               when the project has its own checks
-                                                               and no reason is given
+  no check after the last edit, message says so             -> pass; but back to Claude once when
+                                                               the project has its own checks and
+                                                               no reason is given
   no check after the last edit, message claims done         -> back to Claude
   message says tests pass, but no test ran since the edit   -> back to Claude
   a check failed and the message names a failure            -> pass

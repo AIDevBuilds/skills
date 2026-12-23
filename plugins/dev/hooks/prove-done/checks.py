@@ -114,7 +114,7 @@ def _scope(part: str) -> list:
 
 
 def verdict(kind: str, exit_code: int | None, output: str) -> str:
-    """green | red | error | none. exit_code None: unknown (a background run)."""
+    """green | red | error | none. exit_code None: a background run, judged by its output alone."""
     out = output or ""
     if kind == "test":
         return runs.judge(exit_code or 0, out)["result"]

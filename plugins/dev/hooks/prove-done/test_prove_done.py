@@ -182,6 +182,14 @@ class Gate(unittest.TestCase):
         self.s.edit()
         self.passed(self.s.stop("Updated the rate. I have not run anything: the project has no tests."))
 
+    def test_no_tests_is_not_a_reason_when_the_project_has_them(self):
+        self.write("test_cart.py")
+        for text in ("I did not run anything because there are no tests.",
+                     "I did not run anything because the project has no tests."):
+            self.s.edit()
+            self.blocked(self.s.stop(text), "`python3 -m unittest`")
+            self.passed(self.s.stop(text))
+
     def test_not_run_is_asked_about_once_when_the_project_has_tests(self):
         self.write("test_cart.py")
         self.s.edit()

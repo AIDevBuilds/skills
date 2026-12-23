@@ -33,7 +33,7 @@ NOT_RUN = re.compile(
 OBSTACLE = re.compile(
     r"\b(?:couldn't|could not|can't|cannot|unable to|isn't installed|not installed|not available|no access|"
     r"needs? (?:a|an|the|your)|requires?|as you (?:asked|said|wanted)|you (?:asked|told|said|wanted)[^.;\n]*\b(?:not|without|no|skip)|"
-    r"(?:at|per) your request|because|blocked|denied|timed? out)\b", re.I)
+    r"(?:at|per) your request|because(?! (?:there (?:are|is|were|was)|(?:the|this) (?:project|repo|repository) has|it has) no\b)|blocked|denied|timed? out)\b", re.I)
 FAILS = re.compile(r"\b(?:fail(?:s|ed|ing|ures?)?|broken|breaks|red|errors?|crash(?:es|ed)?)\b", re.I)
 FAILS_NO_MORE = re.compile(
     r"\b(?:0|no|zero|without(?: any)?|any|never|no longer|used to|previously|stopped|not|doesn't|don't|won't)\s+(?:\w+\s+)?"
@@ -45,7 +45,7 @@ RUNNING = re.compile(r"\b(?:still|currently|now)?\s*(?:running|in progress)\b|\b
 
 
 def sentences(message: str) -> list:
-    """The message's statements: no code blocks, no quotes, no questions."""
+    """The message's statements: no code blocks, no quoted lines (`>`), no questions."""
     t = (message or "").replace("’", "'").replace("‘", "'")
     t = re.sub(r"```.*?(?:```|\Z)", " ", t, flags=re.S)
     t = re.sub(r"^\s*>.*$", "", t, flags=re.M)

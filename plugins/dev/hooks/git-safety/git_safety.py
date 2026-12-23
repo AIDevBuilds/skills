@@ -4,15 +4,18 @@ unsigned commits, and git settings that run hidden programs.
 
 Reads the hook payload on stdin, splits the shell command into the simple commands it
 would run (see shellparse.py), and checks every `git` call against the rules below.
-On a match it prints a deny decision whose reason names a safer way; otherwise it
-prints nothing. Always exits 0.
+On a match it prints a deny decision whose reason names a safer way, or, when
+GIT_SAFETY_ALLOW lets the command through, a note to the user. Otherwise it prints
+nothing. Always exits 0.
 
 Settings (environment of the Claude Code process, or `env` in settings.json):
   GIT_SAFETY_MODE   default | strict | off
                         strict also blocks commit, push, rebase, cherry-pick, revert,
-                        am, and merge into the default branch (for unattended agents).
-  GIT_SAFETY_ALLOW  a regex; a git command it matches (searched in the command as
-                        written from `git` on) is let through, with a note to the user.
+                        am, and merge or pull into the default branch or on a
+                        detached HEAD (for unattended agents).
+  GIT_SAFETY_ALLOW  a regex; a git command it matches is let through, with a note to
+                        the user. It is searched in the command as the block message
+                        shows it: from `git` on, with the quotes normalised.
                         It never lets a hook or signing bypass through (see rules_extra.py).
   The old names GIT_GUARDRAILS_MODE and GIT_GUARDRAILS_ALLOW (before 0.8.1) still work
   when the new one is not set; they will be dropped in a later release.
