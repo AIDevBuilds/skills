@@ -16,12 +16,16 @@ permissions:
 jobs:
   python:
     name: Scripts and hooks, Python ${{ matrix.python }}
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        python: ["3.9", "3.14"]
+        include:
+          - python: "3.9" # what macOS ships; newer Ubuntu images do not offer it
+            os: ubuntu-24.04
+          - python: "3.14"
+            os: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
