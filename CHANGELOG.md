@@ -4,6 +4,15 @@ One entry per release, per plugin. Newest first. Format: [Keep a Changelog](http
 
 ## dev
 
+### 0.23.0 (2026-12-23)
+- New skill `prove-idea` (a spike or prototype). It starts when you ask to try something first, or with `/prove-idea`, and answers one question with throwaway code:
+  - **Rule first:** the question and what decides it are written down before any code. `scripts/prove_idea.py` refuses "it works" when nothing was run.
+  - **Three kinds:** will it work (a script at the real size), does the logic hold up (one HTML page; `scripts/check_model.mjs` visits every reachable state and prints the shortest way to break a rule), what should it look like (2-3 layouts on the real page).
+  - **Separate copy:** a git worktree in the system temp folder, saved at the end as one commit on the local branch `idea/<name>`. Never pushed or merged; no git hooks run. The project's files, branch and packages are compared before and after. `--new-packages` gives the copy its own packages.
+  - **Answer:** in the chat, and in `docs/findings/<name>.md` after your yes, always with what the try did not show.
+- `blueprint` reads `docs/findings/` before drawing a design, and points to `prove-idea` when one question blocks the choice.
+- Site: the "Writes" box on the skill pages shows `<slug>` again; it was dropped from the file names.
+
 ### 0.22.0 (2026-12-23)
 - New skill `verify-ui`. It starts when you ask whether a local page works or looks right on mobile, or with `/verify-ui`, and changes no code:
   - **Run:** `scripts/verify_ui.mjs run` does the visitor's steps in a fresh headless browser at 390 and 1280 pixels and prints PASS, FAIL or NOT PROVEN, with `report.json` and a screenshot per step in the system temp folder.

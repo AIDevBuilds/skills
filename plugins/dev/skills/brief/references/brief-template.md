@@ -15,7 +15,7 @@ acceptance: <number of acceptance tests>
 links:
   blueprint: <docs/blueprints/<slug>.md, or none>
   issue: <link, or none>
-  other: [<a spike branch, a decision record, ...>]
+  other: [<a finding in docs/findings/, a decision record, ...>]
 ---
 
 # <Title: what changes for whom, in plain words>

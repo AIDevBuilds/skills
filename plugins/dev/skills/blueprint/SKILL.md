@@ -22,7 +22,8 @@ subagents each design under one constraint before the shapes are compared; costs
 
 ### 1. Read what exists, restate the goal, check the size
 Look for a brief or work order of this work (under `docs/briefs/` or `docs/work-orders/`, an
-issue the user links, or one they name) and for a blueprint of it under `docs/blueprints/`.
+issue the user links, or one they name) and for a blueprint of it under `docs/blueprints/`. Read
+findings about it in `docs/findings/`: a question answered there is not opened again.
 Take a brief's or work order's goal, acceptance tests
 and out-of-scope list as given, without restating them differently; a shape that cannot meet
 one of its tests is a question for the user. An existing blueprint is resumed, not redrawn.
@@ -86,8 +87,8 @@ body. If the work was split in step 6, name the first work order instead.
 Done when: the user has the blueprint path and the next step.
 
 ## Never
-- Write production code before the user agrees the blueprint (a throwaway spike to answer a
-  question is fine when labelled as one and deleted afterwards).
+- Write production code before the user agrees the blueprint (when one open
+  question blocks the choice, `prove-idea` answers it outside the project first).
 - Present two shapes that differ only in names, or one shape with a weaker straw alternative.
 - Change a public signature, add shared state or add a second workaround without stopping.
 - Overwrite or delete an existing blueprint without a yes.
