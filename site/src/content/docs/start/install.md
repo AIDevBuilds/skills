@@ -15,10 +15,11 @@ Run these inside Claude Code:
 ```text
 /plugin marketplace add AIDevBuilds/skills
 /plugin install dev@aidevbuilds
+/plugin install agent-kit@aidevbuilds
 ```
 
 Restart Claude Code when it asks. The skills are then available as `/dev:<skill>`, for example
-`/dev:brief`, and the hooks are active in every session.
+`/dev:brief`, or `/agent-kit:<skill>`. The hooks in `dev` are active in every session.
 
 ## Update
 
@@ -33,8 +34,7 @@ See the [changelog](/changelog/) for what changed in each version.
 | Plugin | What it holds | Status |
 |---|---|---|
 | `dev` | Skills and hooks for everyday software work: briefs, work orders, blueprints, commits, pull requests, reviews, releases, git safety | <span class="tag tag-done">available</span> |
-| `writing` | Checks for technical writing | <span class="tag tag-soon">coming</span> |
-| `agent-kit` | Tools for building and testing your own agents and skills | <span class="tag tag-soon">coming</span> |
+| `agent-kit` | Tools for building and testing your own agents and skills: [agent-forge](/skills/agent-forge/), [prove-skill](/skills/prove-skill/) | <span class="tag tag-done">available</span> |
 
 ## What the skills need
 

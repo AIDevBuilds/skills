@@ -38,12 +38,8 @@ for (const plugin of dirs(`${root}plugins/`)) {
 	}
 }
 
-// Only plugins whose skills are written here need pages; copied shelves have their own docs.
-const copied = new Set((process.env.COPIED_PLUGINS ?? 'writing agent-kit content-pipeline').split(' '));
 for (const kind of ['skills', 'hooks']) {
 	for (const name of items[kind]) {
-		const owner = dirs(`${root}plugins/`).find((p) => existsSync(`${root}plugins/${p}/${kind}/${name}`));
-		if (copied.has(owner)) continue;
 		if (!page(kind, name)) problems.push(`no page for ${kind.slice(0, -1)} "${name}": add src/content/docs/${kind}/${name}.md`);
 	}
 	const folder = `${docs}${kind}/`;

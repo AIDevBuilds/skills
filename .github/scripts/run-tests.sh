@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs every test file of the dev plugin, each from its own folder, and fails when one fails.
+# Runs every test file of the plugins in this repo, each from its own folder, and fails when one fails.
 # Also checks that the two hooks that share a shell reader have the same copy of it.
 set -uo pipefail
 cd "$(dirname "$0")/../.." || exit 1
@@ -18,7 +18,7 @@ while IFS= read -r file; do
     *) (cd "$root/$(dirname "$file")" && node --test "$(basename "$file")") ;;
   esac || failed+=("$file")
   echo "::endgroup::"
-done < <(find plugins/dev -name 'test_*.py' -o -name 'test_*.mjs' | sort)
+done < <(find plugins -name 'test_*.py' -o -name 'test_*.mjs' | sort)
 
 if ! cmp plugins/dev/hooks/git-safety/shellparse.py plugins/dev/hooks/shell-safety/shellparse.py; then
   failed+=("shellparse.py: the two copies differ")

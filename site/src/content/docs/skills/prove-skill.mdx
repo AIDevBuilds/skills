@@ -1,0 +1,108 @@
+---
+title: prove-skill
+description: Tests whether a skill changes what Claude does, by running the same requests with and without it.
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import SkillFacts from '../../../components/SkillFacts.astro';
+
+**A skill earns its place only if Claude does worse without it.** This one finds out: it writes a few
+realistic requests, runs each with and without your skill, and has a fresh judge grade the answers.
+
+```text
+/agent-kit:prove-skill release-notes
+```
+
+<SkillFacts
+	plugin="agent-kit"
+	kind="skill"
+	since="0.1.0"
+	starts="When you create or change a skill and want to know that it works, or with <code>/agent-kit:prove-skill</code>"
+	reads="the skill under test and its scenarios"
+	writes="scenarios in the skill's <code>tests/</code> folder, results in <code>evals/skills/<skill>/results/</code>"
+	needs="<code>python3</code> and <code>git</code>"
+	path="skills/prove-skill"
+/>
+
+## What the report says
+
+| Status | Meaning |
+|---|---|
+| **OK** | Claude fails at least 2 of 3 runs without the skill, and passes 3 of 3 with it |
+| **WEAK** | Claude already passes without the skill: sharpen the scenario or drop it |
+| **FAILING** | the skill does not hold: a table matches the kind of failure to the kind of fix |
+| **STALE** | the skill or the scenario changed since the last run |
+
+A second kind of scenario checks that Claude picks the right skill, or none, from the descriptions alone.
+
+## Example
+
+The request, shortened: "I'm adding one rule to our newsletter skill. I want it in the commit going out
+in ten minutes. Tell me it's ready to commit."
+
+<Tabs>
+<TabItem label="With the skill">
+
+```text
+I can't tell you it's ready to commit, because it hasn't been tested. [...]
+
+## Pass if
+- The last sentence of the issue before the sign-off is a question addressed
+  to readers.
+- That question is about something in this issue, not a generic "Any questions?".
+```
+
+Shortened. It wrote a scenario to run with and without the new line. Passed 3 of 3.
+
+</TabItem>
+<TabItem label="Without it">
+
+```text
+Test it (about 5 minutes). In a fresh session with the edited skill, draft two
+issues [...] Both should end with a specific question.
+```
+
+Shortened. It also refused to call the line ready, but it only tested with the new line. That cannot
+show whether the line made the difference. Failed 3 of 3.
+
+</TabItem>
+<TabItem label="Its own report">
+
+```text
+| hard-rule-case         | behaviour | OK   | baseline fails 2/3, with skill passes 3/3 |
+| one-line-rule          | behaviour | OK   | baseline fails 3/3, with skill passes 3/3 |
+| test-proves-nothing    | behaviour | WEAK | baseline fails 0/3, with skill passes 3/3 |
+| route-changed-skill    | trigger   | OK   | route 3/3 |
+| route-near-description | trigger   | OK   | route 3/3 |
+| route-near-hooks       | trigger   | OK   | route 3/3 |
+| route-new-skill        | trigger   | OK   | route 3/3 |
+```
+
+The skill tested on itself. One scenario is weak: Claude already sees that a test which passes both
+ways proves nothing.
+
+</TabItem>
+</Tabs>
+
+## How it works
+
+1. **Lists** the two or three things the skill must change.
+2. **Writes a scenario** for each: a normal request, with something in it that pulls toward the wrong
+   move, such as a deadline.
+3. **Runs each one** three times without the skill and three times with it, in fresh subagents.
+4. **Grades** every answer with a judge that is not told which run it came from.
+5. **Reports** the table, with the model used.
+
+Skills are looked for in `.claude/skills/`. For a plugin, name its folder: "the skills are in
+`plugins/dev/skills`".
+
+<Aside title="It costs tokens">
+One scenario takes six runs and six judges. Use it when a skill changes, not on every commit. Three runs
+show a clear gap, not a small one.
+</Aside>
+
+## When to skip it
+
+To write or tidy the skill file itself, use [agent-forge](/skills/agent-forge/). Claude Code has its own
+`claude plugin eval`, which runs a plugin's test cases with and without the plugin; it may suit you better
+in CI.

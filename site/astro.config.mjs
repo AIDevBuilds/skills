@@ -66,6 +66,13 @@ export default defineConfig({
 					],
 				},
 				{
+					label: 'Agents and skills',
+					items: [
+						{ label: 'agent-forge', slug: 'skills/agent-forge' },
+						{ label: 'prove-skill', slug: 'skills/prove-skill' },
+					],
+				},
+				{
 					label: 'Hooks',
 					items: [{ autogenerate: { directory: 'hooks' } }],
 				},

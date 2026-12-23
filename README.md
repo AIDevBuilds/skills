@@ -20,8 +20,7 @@ Each skill and hook has a page with a real example at [skills.aidevbuilds.com](h
 | Plugin | What it holds | Status |
 |---|---|---|
 | `dev` | Skills and hooks for everyday software work: pull requests, releases, commits, reviews, design before code, test-first building, debugging, restructuring, explaining code, documentation, git and shell safety | 0.26.0 |
-| `writing` | Checks for technical writing: AI tells, grounding, finding the right term | planned |
-| `agent-kit` | Tools for building and testing your own agents and skills | planned |
+| `agent-kit` | Write and test your own Claude Code agents and skills | 0.1.0 |
 | `content-pipeline` | Listed, not copied: a full blog and YouTube content pipeline ([repo](https://github.com/AIDevBuilds/claude-content-pipeline)). The skills need a clone, its `./setup.sh` and your own `config.json` | 0.4.0 |
 
 The table is updated as each shelf ships. See [CHANGELOG.md](CHANGELOG.md).
@@ -60,12 +59,23 @@ The table is updated as each shelf ships. See [CHANGELOG.md](CHANGELOG.md).
 /plugin install dev@aidevbuilds
 ```
 
+## agent-kit
+
+| Item | Kind | What it does |
+|---|---|---|
+| `agent-forge` | skill | Writes, reviews or trims a subagent file, a `SKILL.md` or a `CLAUDE.md` from one template, then lists each rule that nothing enforces. Its lint checks names, descriptions, pinned models, tool lists, size, broken links and steps with no way to tell they are done; it also runs on its own in pre-commit or CI. Needs `python3` |
+| `prove-skill` | skill | Tests whether a skill changes what Claude does: 2-3 realistic requests, each run three times without the skill and three times with it, graded by a fresh judge that does not know which is which. A test Claude already passes without the skill is reported as weak. Uses subagent runs, so it costs tokens. Needs `python3` |
+
+```
+/plugin install agent-kit@aidevbuilds
+```
+
 ## How this repo works
 
 - **`dev`** is written and edited here.
-- **`writing`** and **`agent-kit`** are copies. They are built and tested in
-  [claude-content-pipeline](https://github.com/AIDevBuilds/claude-content-pipeline), where their evals live, and copied here
-  by a script. Each copied file says so at the top. Pull requests that hand-edit a copied file fail CI: send the
+- **`agent-kit`** is a copy. It is built and tested in
+  [claude-content-pipeline](https://github.com/AIDevBuilds/claude-content-pipeline), where its evals live, and copied here
+  by a script. Each copied `SKILL.md` says so at the top. Pull requests that hand-edit a copied file fail CI: send the
   change to the source repo instead.
 - Every skill is read in full and tested before it ships. Nothing here reads credentials. `trust-audit` sends the names and versions of public packages for its lookups; no other script or hook sends data anywhere.
 

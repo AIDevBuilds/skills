@@ -1,0 +1,26 @@
+{
+  "sourceRepo": "AIDevBuilds/claude-content-pipeline",
+  "sourceCommit": "b7bde557ed1cb12539628c25afdf0602f36be98b",
+  "files": {
+    ".claude-plugin/plugin.json": "2c7ab78d959a52aa6f1cde04a8ed4155745cbc0e2dab5c56b78413c7f8e64058",
+    "skills/agent-forge/SKILL.md": "3298af5144321cb9908cc71440437f83c189e7b7c3922cdfbe8c6753d2be4bcc",
+    "skills/agent-forge/references/template-agent.md": "586ad153e526cc2ac699ceb39899a1c6de6c07263dec75cb3b7e851c6e0178e8",
+    "skills/agent-forge/references/template-skill.md": "0a31dd367af2e5178efd910d814478b6bc7c43ec3431b3728e7f1d1a472d4403",
+    "skills/agent-forge/references/trigger-rules.md": "27220e605fbd13ec91de7ab1a3a67d4ed0380796380108f8d43842908b3ea4d4",
+    "skills/agent-forge/scripts/lint_agent_files.py": "1014d9f886d0b29fd22f94a207d62c130db1ed1329ff0d2db1b0fc8fa950edd3",
+    "skills/agent-forge/scripts/test_lint_agent_files.py": "ca0c15ca67a364848134f1d652d6b1e1ed116d9f215f1b6a2495007df140ad1f",
+    "skills/prove-skill/SKILL.md": "bfd38e96f5867df934e3444444f269b21ed49946feccf68a3402177ba5b14dbf",
+    "skills/prove-skill/references/fix-by-failure.md": "93636bf68d653417d02ce8a69dadca40cc6f4e101d8d688df2100ea6f7c3d9ab",
+    "skills/prove-skill/references/pulls.md": "f2272c4dd00dfccd2a32d5b661bd3c7fde77ad74355f84d5e0776a1883e43ffd",
+    "skills/prove-skill/references/scenario-format.md": "3fac83deccfd0cb4f4208dee9743e89d9bef7abdb6f233c1fb6f5fba0c2f7bec",
+    "skills/prove-skill/scripts/run_skill_tests.py": "3db9cc7f1c6c4b3e12a16de66cc1b0e6f338510cecb2e7cf08747716de956bfd",
+    "skills/prove-skill/scripts/test_run_skill_tests.py": "c981087e00fde4e03fca13c590b5cd8d43a3b841c6c0c0a3af769ee227ceccb1",
+    "skills/prove-skill/tests/hard-rule-case.md": "7a48eac073ffea785a1313c0a8026aac87d03427f63db6799b4e41bf8486a52c",
+    "skills/prove-skill/tests/one-line-rule.md": "e018f2b7a7da2e522cc9f31ae895d730df134ef7d0ee2a570a5a3a826544710d",
+    "skills/prove-skill/tests/route-changed-skill.md": "241137586ce17b35002f3ec4f5f93f0669547d4e3060ed2dbd36d48bdadbd9e8",
+    "skills/prove-skill/tests/route-near-description.md": "55361635a90afcbfc4cc85387a58a940d9cc5d519ab7198b27e837be4a40bb9d",
+    "skills/prove-skill/tests/route-near-hooks.md": "17fc85e4a9d5ffab5e73f6a814a168944967dbbaa05b334af187dfb7fea30a58",
+    "skills/prove-skill/tests/route-new-skill.md": "2b7ab0e8be6253f9e2ccb3456e88ffc8327a76c5c943fa85a39d57b7e3d162ad",
+    "skills/prove-skill/tests/test-proves-nothing.md": "fe2de130f6d83f7a049fa08810918176b3b7913ea543565cad75156f4958d8a0"
+  }
+}

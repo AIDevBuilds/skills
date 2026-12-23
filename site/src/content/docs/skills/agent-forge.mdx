@@ -1,0 +1,96 @@
+---
+title: agent-forge
+description: Writes, reviews or trims agent files, skills and CLAUDE.md from one template, and checks them with a lint.
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import SkillFacts from '../../../components/SkillFacts.astro';
+
+**One standard for the files Claude reads on every run.** Claude fills a template, writes a
+description that says when to use the file, and ends each step with a check. A lint then holds the
+file to the standard.
+
+```text
+/agent-kit:agent-forge a read-only agent that checks docs/api.md against the code
+/agent-kit:agent-forge trim CLAUDE.md
+```
+
+<SkillFacts
+	plugin="agent-kit"
+	kind="skill"
+	since="0.1.0"
+	starts="When you ask to write, review or trim an agent file, a skill or <code>CLAUDE.md</code>, or with <code>/agent-kit:agent-forge</code>"
+	reads="your shared rules, neighbouring skills and the files the job touches"
+	writes="the agent, skill or <code>CLAUDE.md</code> file, left uncommitted"
+	needs="<code>python3</code>"
+	path="skills/agent-forge"
+/>
+
+## What the lint checks
+
+| Always fails | Warns, and fails with `--strict` |
+|---|---|
+| no frontmatter, or a missing name or description | description over 300 characters, or not opening with when to use it |
+| a name that does not match its folder or file | a skill over 150 lines, an agent over 120 |
+| a description over 1,024 characters | an agent with no `tools:` line, or a model that is not a full ID |
+| a link to a file that is not there | a step with no "Done when:" line |
+
+It also warns about long references with no contents list, references that link to other references,
+and em-dashes. The limits are ours. They are constants at the top of the script.
+
+Without a file name it checks every agent and skill in `.claude/` and `plugins/*/`, so it can run in
+pre-commit or CI. Copy `lint_agent_files.py` into your repo for that; it needs nothing else.
+
+## Example
+
+We gave Claude rough notes about a release process and asked for a skill, three times each way.
+
+<Tabs>
+<TabItem label="With the skill">
+
+```text
+description: Use when asked to cut, prepare or tag a release of this repo, or to
+bump its version. [...] To record a single change in CHANGELOG.md, use
+changelog-entry instead.
+
+### 1. Check main is green
+...
+Done when: the branch is `main`, the working tree is clean, and both npm
+commands exit 0.
+```
+
+Shortened. All three named the neighbouring skill and gave every step a check.
+
+</TabItem>
+<TabItem label="Without it">
+
+```text
+description: Use when asked to cut, prepare, tag or ship a release, or to bump
+the version. [...] Never pushes or publishes.
+
+3. **Check that main is green.** Run `npm test` and `npm run lint`. Both must pass.
+```
+
+Shortened. Good instructions too, but none of the three descriptions said when to use the
+neighbouring skill instead.
+
+</TabItem>
+</Tabs>
+
+<Aside title="Where the difference is small">
+For a read-only agent and for trimming a long `CLAUDE.md`, Claude did about as well without this skill.
+What you gain there is one standard across files, and the lint. The files also come out longer.
+</Aside>
+
+## How it works
+
+1. **Names the kind and the job**: agent, skill Claude starts, skill you start, or `CLAUDE.md`.
+2. **Fills the template**, with only the tools the job needs.
+3. **Writes the description** for the moment Claude decides whether to open the file.
+4. **Ends each step** with a check someone else can make.
+5. **Moves detail** that only some runs need into `references/`.
+6. **Runs the lint**, then lists every rule that nothing but the prompt enforces.
+
+## When to skip it
+
+To find out if a skill helps at all, use [prove-skill](/skills/prove-skill/).

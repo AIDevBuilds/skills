@@ -1,0 +1,10 @@
+{
+  "name": "agent-kit",
+  "version": "0.1.0",
+  "description": "Write and test your own Claude Code agents and skills: a house template with a lint for size, links, names and pinned models, and scenarios that show whether a skill changes what Claude does.",
+  "author": {
+    "name": "AIDevBuilds"
+  },
+  "repository": "https://github.com/AIDevBuilds/claude-content-pipeline",
+  "license": "MIT"
+}
