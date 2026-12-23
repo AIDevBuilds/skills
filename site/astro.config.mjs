@@ -52,6 +52,7 @@ export default defineConfig({
 						{ label: 'restructure', slug: 'skills/restructure' },
 						{ label: 'walkthrough', slug: 'skills/walkthrough' },
 						{ label: 'docsmith', slug: 'skills/docsmith' },
+						{ label: 'prune-comments', slug: 'skills/prune-comments' },
 					],
 				},
 				{
