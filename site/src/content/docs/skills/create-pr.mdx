@@ -112,7 +112,8 @@ Claude without the skill also found both bugs and wrote a decent body. But:
 6. **Picks labels the repo already has**; it never creates one.
 7. **Writes the title and body**: why, what changed, how to verify, acceptance tests, a risk call,
    breaking changes, links. A test counts as covering an acceptance test only if it ran in step 4.
-8. **Shows the preview and waits.**
+8. **Shows the preview and waits.** When the change adds more than 15 comments, it offers to run
+   [prune-comments](/skills/prune-comments/) first. It never edits a comment itself.
 9. **Pushes and opens** with `gh` after your yes.
 10. **Reports** the link and suggests [review-pr](/skills/review-pr/) with `brief=`.
 

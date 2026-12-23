@@ -105,6 +105,7 @@ class Repo(unittest.TestCase):
             self.assertIn(text, self.out)
         self.assertNotIn("far away", self.out)
         self.assertNotIn("b.py", self.out)
+        self.assertIn("4 comment(s), 2 added by the change", self.out)  # not the older one, not the one a tool reads
 
     def test_named_files_give_everything(self):
         self.snap("a.js", "b.py")

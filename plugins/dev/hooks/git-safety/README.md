@@ -7,7 +7,7 @@ else passes untouched.
 
 It parses the command rather than searching its text, and keeps the `VAR=value` settings in
 front of each command. It finds a git call inside `&&` and `;`
-chains, pipes, `$(...)`, `bash -c '...'`, `sudo`, `env`, `xargs`, `timeout`, `eval`, a heredoc fed to a
+chains, pipes, `if`, `for`, `{ }`, functions, `$(...)`, `find -exec`, `bash -c '...'`, `sudo`, `env`, `xargs`, `timeout`, `eval`, a heredoc fed to a
 shell, and behind global options such as `git -C dir` or `git -c key=val`. It reads combined short
 flags (`-fd`, `-uf`) and shortened long options (`--forc`). A git command that is only mentioned
 passes: `echo "never run git push -f"`, a `grep` for it, or a heredoc written to a file.
@@ -32,9 +32,13 @@ Needs `python3`. No network, no other packages.
 | `filter-branch`, `filter-repo` | rewrites all history | ask you |
 | `update-ref -d` | deletes a ref with no checks | `git branch -d` |
 | `worktree remove --force` | drops changes in that worktree | remove without `--force` |
+| `gc --prune=now`, `prune` (without `-n`) | deletes commits that could still be recovered | plain `git gc` |
+| `read-tree --reset -u` | overwrites the working tree | `git stash` first |
+| `rm .`, `rm -r *` (without `--cached`) | deletes every tracked file | name what to remove |
+| `gh repo delete`, `gh release delete`, `gh api -X DELETE` on a repository, branch, tag or release | gone on GitHub for everyone | ask you |
 | an alias starting with `!` (`-c alias.x=!...`, `git config alias.x '!...'`) | runs a hidden shell command | run the command directly |
 
-A plain `git push`, including to `main`, is allowed; a branch ruleset on the server is the right
+`gh pr merge` is allowed. So is a plain `git push`, including to `main`; a branch ruleset on the server is the right
 place to stop that. A command it cannot parse (unbalanced quotes) is blocked only if it mentions
 `git`, `.git/hooks`, `.husky`, `no-verify`, `hooksPath` or `gpgsign`.
 
@@ -86,10 +90,6 @@ Set these in the environment Claude Code runs in, or in `env` in `.claude/settin
 | `GIT_SAFETY_MODE=off` | Turns the hook off, all rules included |
 | `GIT_SAFETY_ALLOW="<regex>"` | A blocked git command that this matches runs anyway, and you see a note saying so. Example: `"push --force-with-lease origin feature/"`. It never lets a hook or signing skip through. |
 
-Before 0.8.1 this hook was called `git-guardrails` and the settings were `GIT_GUARDRAILS_MODE` and
-`GIT_GUARDRAILS_ALLOW`. The old names still work when the new one is not set, and will be dropped
-in a later release.
-
 ## What it cannot see
 A hook sees only the command text. It cannot stop a script file, a Makefile target or a git alias
 already in your config that runs these commands inside it, and it cannot block a command you
@@ -99,6 +99,6 @@ It also runs on `PreSkillShellCommand` (commands a skill runs while it loads) fr
 2.1.332; older versions skip that entry.
 
 ## Tests
-`python3 -m unittest test_git_safety.py`: 226 commands that must be blocked or allowed, plus
-strict mode, the allowlist (and that it never lets a bypass through), the old setting names and
-the hook's input and output.
+`python3 -m unittest test_git_safety.py`: 272 commands that must be blocked or allowed, plus
+strict mode, the allowlist (and that it never lets a bypass through) and the
+hook's input and output.

@@ -70,6 +70,17 @@ MESSAGES = [
     ("The build no longer fails.", set()),
     ("The change is made. The test run is still running in the background.", {"done", "running"}),
     ("It is not fixed yet.", set()),
+    ("The export is now 3x faster.", {"done", "faster"}),
+    ("Sorting once makes it about 40% faster.", {"faster"}),
+    ("The query runs much faster.", {"faster"}),
+    ("This speeds up the import.", {"faster"}),
+    ("That cut the response time from 900 ms to 200 ms.", {"faster"}),
+    ("It should be faster now.", set()),
+    ("It is probably faster, but I did not measure it.", set()),
+    ("The loop is faster in theory. I have not timed it.", set()),
+    ("It is not faster: no measurable difference.", set()),
+    ('A message like "now 3x faster" is sent back.', set()),
+    ("It uses the faster endpoint for small files.", set()),
     ("Which of the two do you want?", set()),
     ("Is it done?", set()),
     ("There are two ways to do this:\n- one table\n- two tables", set()),
@@ -257,6 +268,41 @@ class Gate(unittest.TestCase):
     def test_running_the_code_counts_for_done(self):
         self.s.edit(); self.s.bash("python3 -c 'import cart; print(cart.total([1]))'", "1")
         self.passed(self.s.stop("Fixed: total([1]) now prints 1."))
+
+    AB = "python3 /x/ab_run.py run --a 'python3 cart.py' --cwd-a /tmp/old --b 'python3 cart.py'"
+
+    def test_faster_needs_a_comparison(self):
+        self.s.edit()
+        self.s.bash("pytest", GREEN)
+        self.blocked(self.s.stop("Done, the total is now 2x faster."), "says it is faster, but no comparison")
+        self.s.bash(self.AB, "B takes 50% less time\nab_run: FASTER")
+        self.passed(self.s.stop("Done, the total is now 2x faster."))
+
+    def test_faster_is_asked_about_once(self):
+        self.s.edit()
+        self.s.bash("pytest", GREEN)
+        self.blocked(self.s.stop("Fixed. It runs much faster."))
+        self.passed(self.s.stop("Fixed. It runs much faster."))
+
+    def test_faster_against_the_verdict(self):
+        self.s.edit()
+        self.s.bash("pytest", GREEN)
+        self.s.bash(self.AB, "ab_run: NO DIFFERENCE")
+        self.blocked(self.s.stop("Fixed. It runs much faster."), "said NO DIFFERENCE")
+
+    def test_an_inconclusive_comparison_is_not_a_failed_check(self):
+        self.s.edit()
+        self.s.bash("pytest", GREEN)
+        self.s.bash(self.AB, "2 run(s) failed\nab_run: INCONCLUSIVE", code=3)
+        self.passed(self.s.stop("Fixed. The speed was not measured."))
+
+    def test_other_comparison_tools_and_old_comparisons(self):
+        self.s.edit()
+        self.s.bash("hyperfine 'node old.js' 'node new.js'", "new.js ran 2.00 times faster")
+        self.passed(self.s.stop("Done: it is 2x faster."))
+        self.s.edit()
+        self.s.bash("pytest", GREEN)
+        self.blocked(self.s.stop("Done: it is 2x faster."), "no comparison")
 
     def test_page_check(self):
         run = "node /x/verify_ui.mjs run f.json"

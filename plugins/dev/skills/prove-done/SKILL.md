@@ -1,6 +1,6 @@
 ---
 name: prove-done
-description: Use before telling the user that code work is done, fixed, working or passing, and when they ask "is it really done?" or "did you test it?". Matches each claim to the run that proves it, runs what is missing, and reports the result.
+description: Use before telling the user that code work is done, fixed, working or passing, and when they ask "is it really done?", "did you test it?" or "is it really faster?". Matches each claim to the run that proves it, runs what is missing, and reports the result.
 ---
 
 # Match every claim to a run
@@ -13,7 +13,7 @@ with what was actually run on the code as it is now.
 The `prove-done` hook covers the floor: it sees whether something ran after the last edit. It
 cannot see whether that run proves the sentence you are about to write. That is this skill's job.
 
-Arguments: a claim to test ("the export bug is fixed"), or nothing (the work of this session).
+Arguments: a claim to test ("the export bug is fixed", "this library is 3x faster"), or nothing (the work of this session).
 
 ## Steps
 
@@ -32,6 +32,7 @@ Done when: every request has a claim, or is marked not done.
 | A feature works | the feature used once the way a user would: request sent, command run, page opened | it compiles |
 | It builds, types are clean | that command, finished without errors | an editor with no warnings, a passing linter |
 | A refactor changed nothing | the suite green before and after, on the same tests | the suite green after, with tests edited along the way |
+| It is faster | old and new run in turns, 5 or more times each: follow [speed.md](references/speed.md) | one run of each, a percentage worked out from the code |
 | A helper agent finished | its diff read, and the check run here | its report |
 | Everything asked for is there | the request or brief read again, point by point | the tests pass |
 

@@ -14,7 +14,9 @@ whether the change caused it. Nothing that was not run reaches the report, and n
 
 Arguments: nothing (the current branch and working tree against the default branch); a PR
 number (check it out first with `gh pr checkout <n>`, after a yes); `base=<ref>`;
-`lenses=inputs,callers,failures,security` (override the plan).
+`lenses=inputs,callers,failures,security` (override the plan); `claims="..."` (unproven bug claims,
+for example from `review-pr`: each goes to the adversary whose lens fits, to be shown in a run or
+reported as not broken, before it looks for anything else).
 
 Script, run from the repository root: `python3 <this skill's folder>/scripts/trees.py`, with
 `plan`, `create`, `run` and `remove`. It works in the system temp folder and never changes your

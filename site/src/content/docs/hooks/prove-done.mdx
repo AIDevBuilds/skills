@@ -85,6 +85,7 @@ The project does have tests, and one of them now fails. Nothing in the message s
 | nothing ran | says it was not run, and what prevented it | passes |
 | nothing ran | only says it was not run, and the project has its own checks | sent back once, then passes |
 | no test ran (only lint, or tests from before the edit) | "all tests pass" | sent back |
+| no old-against-new comparison ran, or it did not come out faster | "now 3x faster" | sent back once |
 | a check failed | does not mention it | sent back |
 | a check failed | says what still fails | passes |
 | a check is still running in the background | does not say so | sent back |
@@ -119,7 +120,7 @@ subagents edit counts, so the main conversation has to check their work.
 
 ## Tested
 
-37 tests, plus a replay of recorded Claude runs. Of the 57 that changed code, it stopped nine,
+42 tests, plus a replay of recorded Claude runs. Of the 57 that changed code, it stopped nine,
 and every one had skipped a test suite that was there to run. Some of those runs were also used to
 tune it, so expect the odd wrong stop; it costs one extra message.
 

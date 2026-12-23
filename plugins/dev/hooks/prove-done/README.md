@@ -16,6 +16,7 @@ that record with the closing message:
 | nothing ran | says it was not run, and why it could not be | passes |
 | nothing ran | only says it was not run, and the project has its own checks | **sent back once**, then passes |
 | no test ran (lint did, or tests ran before the edit) | "all tests pass" | **sent back** |
+| no old-against-new comparison ran, or it did not come out faster | "now 3x faster" | **sent back once** |
 | a check failed | does not mention it | **sent back** |
 | a check failed | says what still fails | passes |
 | a check is still running in the background | does not say so | **sent back** |
@@ -37,6 +38,8 @@ Needs `python3`. No model call, no network.
 - **Running the code:** `python3 app.py`, `node demo.js`, `./script.sh`, `curl localhost:...`.
   Enough for "it works", never for "tests pass".
 - **A page check:** a `verify-ui` run, by the verdict its script prints. The same limit applies.
+- **A speed comparison:** `ab_run.py` from the `prove-done` skill, by its verdict, or `hyperfine`.
+  "Should be faster" and "not measured" are not claims and pass.
 
 A failure hidden by a pipe (`npm test | tail`) is read from the output. A failing suite is not
 cleared by a green run of one other test, or by lint. A command that only mentions a runner

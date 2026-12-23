@@ -16,8 +16,9 @@ sidebar:
 | 2 | [create-pr](/skills/create-pr/) | a pull request written for the reviewer: why, what changed, a risk call, the repo's checks run, the brief linked |
 | 3 | [pr-review-reminder](/hooks/pr-review-reminder/) | the moment the PR opens, a reminder of the review steps to run before handing it over |
 | 4 | [review-pr](/skills/review-pr/) | findings by severity with file:line and evidence, a verdict, one comment posted after your yes |
-| 5 | you | merge |
-| 6 | [release](/skills/release/) | the version bumped everywhere, a changelog entry from the commits, a tag |
+| 5 | [trust-audit](/skills/trust-audit/), when packages or workflows changed | what the change brings in from outside, and what to fix first. review-pr already runs its two scripts |
+| 6 | you | merge |
+| 7 | [release](/skills/release/) | the version bumped everywhere, a changelog entry from the commits, a tag |
 
 ## Always on
 

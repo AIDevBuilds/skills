@@ -23,6 +23,7 @@ new session, a different agent or a reviewer can pick up where the last one stop
 | The page report: each step at each width, pass or fail, with screenshots in the temp folder | [verify-ui](/skills/verify-ui/) | you, prove-done, root-cause |
 | The bug report: the cause in one sentence, the guesses tested, the regression test's evidence | [root-cause](/skills/root-cause/) | you, the pull request |
 | The pull request body: why, what changed, risk, acceptance-test table | [create-pr](/skills/create-pr/) | review-pr, you |
+| The trust report: each risky package or workflow, checked against the code, with the fix | [trust-audit](/skills/trust-audit/) | you |
 | `CHANGELOG.md` and the version fields | [release](/skills/release/) | you, your users |
 
 ## Two workflows

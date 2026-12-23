@@ -4,6 +4,30 @@ One entry per release, per plugin. Newest first. Format: [Keep a Changelog](http
 
 ## dev
 
+### 0.26.0 (2026-12-23)
+- New skill `trust-audit`. It starts when you ask if a package, a lockfile change or a workflow is safe, or with `/trust-audit`, and installs nothing.
+  - **Packages:** `scripts/deps.py` compares npm, pnpm, uv and pinned `requirements.txt` lockfiles with the base. It finds known vulnerabilities, changed checksums, entries that download another package or version, look-alike and brand-new packages, install scripts and licence changes.
+  - **Workflows:** `scripts/workflows.py` finds outside text in scripts, a fork's code run with secrets, comments that start jobs, risky AI agents, actions not fixed to a commit, and missing `permissions`.
+  - **What is sent:** names and versions of public packages, to OSV, npm and PyPI. Private packages are never sent; `--offline` sends nothing.
+- `prove-done`, hook and skill: "it's faster" now needs a before and after measurement. `scripts/ab_run.py` runs both versions in turn and says faster, slower, no difference or inconclusive.
+- `git-safety` blocks more:
+  - deletes on GitHub: `gh repo delete`, `gh release delete`, and `gh api -X DELETE` on a repository, branch, tag or release
+  - pruning commits that could still be recovered, and `git read-tree` over your working files
+  - removing every tracked file at once
+- Removed: the old setting names `GIT_GUARDRAILS_*`. Use `GIT_SAFETY_*`.
+- `review-pr` runs the `trust-audit` scripts when a lockfile or workflow changed. For a bug it suspects but could not prove, it gives you the `/break-it claims="..."` command to test it.
+- `break-it` has a new argument, `claims="..."`: test only these claims.
+- `create-pr` suggests `prune-comments` when a change adds more than 15 comments.
+- `root-cause`, `verify-ui` and `docsmith` have new wording for when to use them, so they start by themselves more often.
+- Every test now also runs on Linux for each pull request.
+- Fix: `git-safety` and `shell-safety` did not see a command inside `if`, `for`, `while`, `{ }`, a function or after `!`, so `if true; then git push -f; fi` and `{ rm -rf ~; }` ran. Commands inside `find -exec` are now seen too.
+- Fix: more deletes that `shell-safety` let through are blocked:
+  - targets from `$(...)` without quotes, from `while read`, `xargs -I{}` or a function argument, and paths in a variable that starts with `~` or `$HOME`
+  - `find ~ -exec sh -c 'rm ...'`
+  - moving `.git`, or overwriting git's own files in it (`HEAD`, `index`, `refs`, `objects`, `logs`, `packed-refs`). Hooks, `config` and `info/exclude` can still be edited.
+- Fix: a download that reaches a shell further down the pipe is blocked: `curl ... | tee x.sh | bash`.
+- Fewer false alarms: both hooks refused some commands with an apostrophe or backticks inside a heredoc or quoted text as "could not be parsed". `for` loops over names in the project and `"$(mktemp -d)"` now pass.
+
 ### 0.25.1 (2026-12-23)
 - Fix: `shell-safety` let some deletes through that destroy the repository's `.git` folder. It now blocks:
   - `find . -delete`, `find . -type f -delete` and `find . -type d -empty -delete` from the project folder, and any other `find` whose conditions reach `.git`. Finds that leave `.git` out still pass, such as `find . -name '*.pyc' -delete`.

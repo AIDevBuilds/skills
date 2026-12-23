@@ -74,10 +74,16 @@ attribution unless the repo's own instructions ask for it.
 Done when: title and body are written and every section in the template is filled or removed.
 
 ### 8. Show the preview and wait for an answer
+Count the comments the change adds: run `python3 <this skill's folder>/../prune-comments/scripts/prune_comments.py list --base origin/<target>`
+and read "N added by the change" in its first line. Over 15: add one line above the question, "This
+change adds N comments. Reply `prune` to have `prune-comments` go through them first." 15 or fewer, or
+the script did not run: say nothing about it. Never edit a comment in this skill.
+
 Show, in this order: from and into, the push command if one is needed
 (`git push -u origin <source>`), draft or ready, labels, check results, unsigned commits if any,
 title, body. Then ask: reply `yes` to push and open it, `edit title`, `edit body`, `draft`, or
-`no`. Apply edits, show the preview again, and ask again.
+`no`. On `prune`: run the `prune-comments` skill; when its edits are committed (with the user's yes),
+start again at step 2. Apply edits, show the preview again, and ask again.
 Done when: the user answered `yes` or `no`. On `no`, stop and say nothing was pushed or opened.
 
 ### 9. Push and open

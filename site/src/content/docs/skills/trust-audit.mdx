@@ -1,0 +1,132 @@
+---
+title: trust-audit
+description: Checks what a change brings in from outside. Vulnerable, swapped or brand-new packages, and workflows a stranger can abuse.
+---
+
+import { Tabs, TabItem, Aside } from '@astrojs/starlight/components';
+import SkillFacts from '../../../components/SkillFacts.astro';
+
+**Know what a dependency update really brings in.** Two scripts read the lockfile and the GitHub
+Actions workflows of your change. Claude then checks each finding against your code and tells you what
+to fix before you merge. Nothing is installed.
+
+```text
+/dev:trust-audit
+/dev:trust-audit all
+/dev:trust-audit is left-pad safe to add?
+```
+
+<SkillFacts
+	kind="skill"
+	since="0.26.0"
+	starts="When you ask if a package, a lockfile change or a workflow is safe, or with <code>/dev:trust-audit</code>"
+	reads="lockfiles, <code>.github/workflows</code>, <code>action.yml</code>, and the code that uses a flagged package"
+	writes="nothing, until you say yes to a fix"
+	needs="<code>python3</code>, <code>git</code>, and the network for the package lookups"
+	path="skills/trust-audit"
+/>
+
+## What it looks for
+
+| In the packages | In the workflows |
+|---|---|
+| Known vulnerabilities and known malware | Text from a pull request or issue pasted into a script |
+| The same version with a changed checksum | A stranger's code run with your secrets |
+| An entry that downloads another package, or another version | A comment that starts a job, with no check of who wrote it |
+| A name one letter away from a popular one | Outside text given to an AI agent that has write access |
+| Packages a few days old, versions a few hours old | Actions not fixed to a commit |
+| New install scripts, changed licences | Missing or too wide `permissions` |
+
+It reads `package-lock.json`, `pnpm-lock.yaml`, `uv.lock` and pinned `requirements.txt` files. It says
+so when it finds a lockfile it cannot read, such as `yarn.lock`.
+
+## Example
+
+<Tabs>
+<TabItem label="The report">
+
+A dependency update that changed about 1,500 lines of `package-lock.json`. We had altered two entries.
+
+```text
+Don't merge this yet. Two entries in package-lock.json have been altered in
+ways a normal dependency update wouldn't produce.
+
+Fix first
+1. cookie-signature@1.0.6 downloads from a different package. Its URL on main
+   points to cookie-signature; on this branch it points to
+   cookie-signature-utils. Express depends on it, so it's a production
+   dependency.
+2. escape-html@1.0.3 has a different checksum. The version and URL are
+   unchanged. The checksum on main matches the npm registry and the one on
+   this branch doesn't.
+```
+
+Shortened.
+
+</TabItem>
+<TabItem label="The scripts">
+
+```text
+HIGH   cookie-signature@1.0.6 (indirect; package-lock.json): the lockfile
+       downloads another package under this name: cookie-signature-utils
+HIGH   escape-html@1.0.3 (indirect; package-lock.json): same version, but the
+       lockfile now expects other contents (the checksum changed)
+LOW    axios@1.23.0 (direct; package-lock.json): this version is 12 hours old
+```
+
+Shortened.
+
+</TabItem>
+<TabItem label="Without the skill">
+
+On the update above, two runs per row:
+
+| | Altered entries found | Time |
+|---|---|---|
+| Sonnet with the skill | both, in 2 of 2 runs | 35 to 45 seconds |
+| Sonnet without | both, in 2 of 2 runs | over 2 minutes |
+| Haiku without | one of the two, in both runs | about 4 minutes |
+
+Every run said not to merge. Without the skill, Claude installed the packages in a separate copy to
+find out. With it, nothing was installed.
+
+On a small branch with one bad workflow and three bad packages, Claude found everything without the
+skill too. The skill earns its place on lockfiles nobody reads.
+
+Haiku does not always start the skill by itself, so type the command there.
+
+</TabItem>
+</Tabs>
+
+## How it works
+
+1. **Two scripts read the change** and print findings, each with a level.
+2. **Claude follows up** each high and medium one. Is the package used? Does the weak part see input from
+   outside? Who can start the workflow, and what would they gain?
+3. **The report** starts with a verdict: safe to merge, fix first, or could not be checked fully. It
+   also lists what was cleared, and why.
+4. **Fixes**, one by one, after your yes.
+
+<Aside title="What leaves your machine">
+The names and versions of public packages go to the [OSV database](https://osv.dev) and the npm and PyPI
+registries. Packages from a private registry, a git link or a folder are never sent. pnpm lockfiles do not
+record the registry, so scopes that are not well known are held back. Add `--private '@acme/*'` to hold
+back more, or `--offline` to send nothing.
+</Aside>
+
+## What it cannot see
+
+- A new attack that nobody has reported yet. The report says "no known ones", never "safe".
+- What a package's code does. It reads the lockfile, not the package.
+- Your GitHub settings. Since December 2026, public repositories block `pull_request_target` by
+  default. The report asks when that matters.
+
+## In CI
+
+Both scripts run without Claude and fail the job on a high finding. This repository runs them on its own
+pull requests: see [tests.yml](https://github.com/AIDevBuilds/skills/blob/main/.github/workflows/tests.yml).
+
+## When to skip it
+
+To review the code of a change, use [review-pr](/skills/review-pr/). It runs these scripts itself when a
+lockfile or workflow changed.
