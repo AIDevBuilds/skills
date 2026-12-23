@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Fails when a copied plugin (writing, agent-kit) differs from what scripts/publish-skills.py
+# Fails when a copied plugin (agent-kit) differs from what scripts/publish-skills.py
 # in the source repo produces at the commit its manifest names. Copies are edited at the
 # source, never here.
 #   SOURCE_REPO  owner/name of the source repo (fixed in the workflow, never read from a PR)

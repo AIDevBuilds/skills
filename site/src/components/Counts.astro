@@ -1,11 +1,11 @@
 ---
-// How many skills, hooks and agents the dev plugin ships, counted from its folders at build time,
+// How many skills, hooks and agents the plugins ship, counted from its folders at build time,
 // so the numbers change by themselves as items are added.
 import plugin from '../../../plugins/dev/.claude-plugin/plugin.json';
 
-const skills = Object.keys(import.meta.glob('../../../plugins/dev/skills/*/SKILL.md')).length;
-const hooks = Object.keys(import.meta.glob('../../../plugins/dev/hooks/*/README.md')).length;
-const agents = Object.keys(import.meta.glob('../../../plugins/dev/agents/*.md')).length;
+const skills = Object.keys(import.meta.glob('../../../plugins/*/skills/*/SKILL.md')).length;
+const hooks = Object.keys(import.meta.glob('../../../plugins/*/hooks/*/README.md')).length;
+const agents = Object.keys(import.meta.glob('../../../plugins/*/agents/*.md')).length;
 const plural = (n: number, word: string) => `${word}${n === 1 ? '' : 's'}`;
 const stats = [
 	[skills, plural(skills, 'skill')],
@@ -23,7 +23,7 @@ const stats = [
 	))}
 	<div class="stat">
 		<span class="n">{plugin.version}</span>
-		<span class="label"><a href="/changelog/">release</a></span>
+		<span class="label"><a href="/changelog/">dev release</a></span>
 	</div>
 	<div class="stat">
 		<span class="n">MIT</span>

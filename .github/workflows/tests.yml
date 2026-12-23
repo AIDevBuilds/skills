@@ -6,7 +6,7 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - "plugins/dev/**"
+      - "plugins/**"
       - "site/package-lock.json"
       - ".github/**"
 

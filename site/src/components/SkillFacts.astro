@@ -7,7 +7,7 @@ interface Props {
 	needs: string;
 	writes?: string;
 	reads?: string;
-	path: string; // folder under plugins/dev/, e.g. skills/brief
+	path: string; // folder under plugins/<plugin>/, e.g. skills/brief
 	plugin?: string;
 }
 const { kind, since, starts, needs, writes, reads, path, plugin = 'dev' } = Astro.props;

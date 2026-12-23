@@ -15,6 +15,13 @@
       "category": "development"
     },
     {
+      "name": "agent-kit",
+      "source": "./plugins/agent-kit",
+      "description": "Write and test your own Claude Code agents and skills: a house template with a lint for size, links, names and pinned models, and scenarios that show whether a skill changes what Claude does.",
+      "version": "0.1.0",
+      "category": "development"
+    },
+    {
       "name": "content-pipeline",
       "source": {
         "source": "github",

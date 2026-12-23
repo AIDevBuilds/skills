@@ -16,8 +16,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Compare writing and agent-kit with publish-skills.py output
+      - name: Compare agent-kit with publish-skills.py output
         env:
           SOURCE_REPO: AIDevBuilds/claude-content-pipeline
-          COPIED: writing agent-kit
+          COPIED: agent-kit
         run: .github/scripts/check-copies.sh
