@@ -1,0 +1,108 @@
+---
+// Says which plugin a page belongs to and switches to another. Plain links in a <details>, so it
+// works without JavaScript; the script only closes it on Escape or a click outside.
+import { contents, pluginOf, plugins } from '../data/plugins';
+const current = pluginOf(Astro.url.pathname);
+---
+
+<details class="switcher">
+	<summary aria-label={`Plugin: ${current ? `${current.id} ${current.version}` : 'all'}. Choose a plugin`}>
+		{current ? <><b>{current.id}</b> <span>{current.version}</span></> : <b>All plugins</b>}
+		<svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+	</summary>
+	<ul>
+		{plugins.map((p) => (
+			<li>
+				<a href={p.href} aria-current={p === current ? 'true' : undefined}>
+					<span class="top"><b>{p.id}</b> <small>{p.version}</small></span>
+					<span class="sub">{p.title} · {contents(p)}</span>
+				</a>
+			</li>
+		))}
+		<li class="all"><a href="/">All plugins</a></li>
+	</ul>
+</details>
+
+<script>
+	const menus = () => document.querySelectorAll<HTMLDetailsElement>('details.switcher[open]');
+	document.addEventListener('click', (e) => menus().forEach((m) => !m.contains(e.target as Node) && (m.open = false)));
+	document.addEventListener('keydown', (e) => {
+		if (e.key !== 'Escape') return;
+		menus().forEach((m) => {
+			m.open = false;
+			m.querySelector('summary')?.focus();
+		});
+	});
+</script>
+
+<style>
+	.switcher {
+		position: relative;
+		flex-shrink: 0;
+		font-size: var(--sl-text-sm);
+	}
+	summary {
+		display: flex;
+		align-items: center;
+		gap: 0.4rem;
+		padding: 0.25rem 0.75rem;
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: 999px;
+		color: var(--sl-color-gray-2);
+		white-space: nowrap;
+		cursor: pointer;
+		list-style: none;
+	}
+	summary::-webkit-details-marker {
+		display: none;
+	}
+	summary:hover,
+	[open] > summary {
+		border-color: var(--sl-color-text-accent);
+		color: var(--sl-color-text-accent);
+	}
+	[open] svg {
+		transform: rotate(180deg);
+	}
+	ul {
+		position: absolute;
+		z-index: 20;
+		top: calc(100% + 0.4rem);
+		left: 0;
+		width: max-content;
+		max-width: min(21rem, 85vw);
+		margin: 0;
+		padding: 0.4rem;
+		list-style: none;
+		background: var(--sl-color-gray-6);
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: 14px;
+		box-shadow: var(--sl-shadow-md);
+	}
+	li a {
+		display: block;
+		padding: 0.5rem 0.7rem;
+		border-radius: 10px;
+		color: var(--sl-color-gray-1);
+		text-decoration: none;
+	}
+	li a:hover {
+		background: var(--sl-color-accent-low);
+	}
+	a[aria-current] b {
+		color: var(--sl-color-text-accent);
+	}
+	.sub {
+		display: block;
+		font-size: var(--sl-text-xs);
+		color: var(--sl-color-gray-3);
+	}
+	small {
+		color: var(--sl-color-gray-3);
+	}
+	.all {
+		margin-top: 0.3rem;
+		padding-top: 0.3rem;
+		border-top: 1px solid var(--sl-color-hairline);
+	}
+</style>

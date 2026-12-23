@@ -258,14 +258,15 @@ One entry per release, per plugin. Newest first. Format: [Keep a Changelog](http
 ## Marketplace
 
 ### Unreleased
+- Docs site: a plugin switcher in the header (in the menu on phones) shows one plugin's pages at a time. The home page has a card per plugin, and each plugin has its own page with its version, install command and full list. Addresses of existing pages are unchanged.
 - New plugin `agent-kit`. The planned `writing` plugin is dropped.
 - The tests, the page check and the home page counts cover every plugin, not only `dev`.
 - Lists `content-pipeline` 0.4.0 from AIDevBuilds/claude-content-pipeline, pinned to commit c88d333.
 - CI: pull requests fail when a copied plugin (`agent-kit`) differs from what the source repo's publish script produces.
 - Docs site in `site/` (Starlight), for skills.aidevbuilds.com; local only for now (`npm run dev`). A page per skill and hook in four layers (at a glance, a real with-and-without example, how it works, reference), the two workflows, a basics page for newcomers, and the changelog. Look matched to aidevbuilds.com.
 - CI: pull requests fail when a skill, hook or agent has no page on the docs site, or the site does not build.
-- The docs site header shows the current `dev` version, read from its plugin.json at build time and linked to the changelog (hidden on phones). The "Edit page" link is gone.
-- The docs home page shows how many skills, hooks and agents the `dev` plugin ships, counted from its folders at build time, with the latest release and the licence.
+- The docs site has no "Edit page" link.
+- Each plugin's page shows how many skills, hooks and agents it ships, counted from its folders at build time, with the latest release and the licence.
 - Every docs page ends with a "Get new skills by email" link to the AIDevBuilds newsletter (a plain link, no form).
 - The docs site is published to skills.aidevbuilds.com through GitHub Pages on every merge to main that changes the site, a plugin or the changelog.
 

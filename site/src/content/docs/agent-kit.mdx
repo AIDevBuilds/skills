@@ -1,0 +1,28 @@
+---
+title: agent-kit
+description: Claude Code skills for writing and testing your own agents and skills.
+---
+
+import Counts from '../../components/Counts.astro';
+
+For people who write their own Claude Code agents and skills. One skill writes the files to a standard,
+the other tests whether a skill is worth having.
+
+```text
+/plugin marketplace add AIDevBuilds/skills
+/plugin install agent-kit@aidevbuilds
+```
+
+<Counts plugin="agent-kit" />
+
+## Skills
+
+| Name | What it does for you |
+|---|---|
+| [agent-forge](/skills/agent-forge/) | Writes or trims agent, skill and `CLAUDE.md` files from one template, and lints them |
+| [prove-skill](/skills/prove-skill/) | Tests a skill with and without it, to see if it changes what Claude does |
+
+## Use them together
+
+1. Write the skill with [agent-forge](/skills/agent-forge/).
+2. Test it with [prove-skill](/skills/prove-skill/). If Claude does as well without the skill, sharpen it or drop it.

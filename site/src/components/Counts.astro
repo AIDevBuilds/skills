@@ -1,17 +1,13 @@
 ---
-// How many skills, hooks and agents the plugins ship, counted from its folders at build time,
-// so the numbers change by themselves as items are added.
-import plugin from '../../../plugins/dev/.claude-plugin/plugin.json';
-
-const skills = Object.keys(import.meta.glob('../../../plugins/*/skills/*/SKILL.md')).length;
-const hooks = Object.keys(import.meta.glob('../../../plugins/*/hooks/*/README.md')).length;
-const agents = Object.keys(import.meta.glob('../../../plugins/*/agents/*.md')).length;
-const plural = (n: number, word: string) => `${word}${n === 1 ? '' : 's'}`;
-const stats = [
-	[skills, plural(skills, 'skill')],
-	[hooks, plural(hooks, 'hook')],
-	[agents, plural(agents, 'agent')],
-];
+// What one plugin ships, counted from its folder at build time, so the numbers change by themselves.
+import { plugins } from '../data/plugins';
+interface Props {
+	plugin: string;
+}
+const p = plugins.find((x) => x.id === Astro.props.plugin)!;
+const stats = (['skills', 'hooks', 'agents'] as const)
+	.filter((k) => p[k] > 0)
+	.map((k) => [p[k], p[k] === 1 ? k.slice(0, -1) : k]);
 ---
 
 <div class="counts not-content">
@@ -22,8 +18,8 @@ const stats = [
 		</div>
 	))}
 	<div class="stat">
-		<span class="n">{plugin.version}</span>
-		<span class="label"><a href="/changelog/">dev release</a></span>
+		<span class="n">{p.version}</span>
+		<span class="label"><a href="/changelog/">release</a></span>
 	</div>
 	<div class="stat">
 		<span class="n">MIT</span>

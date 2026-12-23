@@ -1,0 +1,81 @@
+---
+// One card per plugin, for the home page: what it is for, what is in it, how to install it.
+import { contents, plugins } from '../data/plugins';
+---
+
+<div class="plugins not-content">
+	{plugins.map((p) => (
+		<article>
+			<header><h3><a href={p.href}>{p.id}</a></h3><span class="v">{p.version}</span></header>
+			<p class="t">{p.title}</p>
+			<p>{p.blurb}</p>
+			<code>{p.install}</code>
+			<footer><span>{contents(p)}</span><a href={p.href} aria-label={`See everything in ${p.id}`}>See all →</a></footer>
+		</article>
+	))}
+</div>
+
+<style>
+	.plugins {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(19rem, 100%), 1fr));
+		gap: 1rem;
+		margin-block: 1.25rem 2rem;
+	}
+	article {
+		display: flex;
+		flex-direction: column;
+		gap: 0.6rem;
+		padding: 1.3rem 1.4rem;
+		background: var(--sl-color-gray-6);
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: 14px;
+	}
+	article:hover {
+		border-color: var(--sl-color-text-accent);
+	}
+	header,
+	footer {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 1rem;
+	}
+	h3 {
+		font-family: var(--aidb-heading);
+		font-size: 1.6rem;
+		line-height: 1.2;
+	}
+	h3 a {
+		color: var(--sl-color-white);
+		text-decoration: none;
+	}
+	.t {
+		font-weight: 600;
+		color: var(--sl-color-text-accent);
+	}
+	p {
+		color: var(--sl-color-gray-2);
+	}
+	code {
+		margin-top: auto;
+		padding: 0.55rem 0.75rem;
+		overflow-x: auto;
+		white-space: nowrap;
+		font-size: var(--sl-text-xs);
+		background: var(--sl-color-black);
+		border: 1px solid var(--sl-color-hairline);
+		border-radius: 8px;
+	}
+	.v,
+	footer {
+		font-size: var(--sl-text-sm);
+		color: var(--sl-color-gray-3);
+	}
+	footer a {
+		font-weight: 600;
+		color: var(--sl-color-text-accent);
+		text-decoration: none;
+		white-space: nowrap;
+	}
+</style>

@@ -1,14 +1,14 @@
 ---
 title: AIDevBuilds skills
-description: Claude Code skills and hooks for everyday software work, from the first brief to the release tag.
+description: Claude Code plugins with tested skills and hooks. Install only the ones you want.
 template: splash
 hero:
   title: Claude Code skills that work like a careful engineer
-  tagline: Write down what was agreed, split it into pieces that ship on their own, design before coding, then commit, review and release. Every step shown to you first.
+  tagline: Small plugins, each for one kind of work. Every page shows what the skill produced next to what Claude did without it, and nothing is pushed or posted until you say yes.
   image:
     file: ../../assets/logo.png
   actions:
-    - text: Install in two commands
+    - text: How to install
       link: /start/install/
       icon: right-arrow
     - text: New here? Start with the basics
@@ -16,45 +16,18 @@ hero:
       variant: minimal
 ---
 
-import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
-import Counts from '../../components/Counts.astro';
+import { Card, CardGrid } from '@astrojs/starlight/components';
+import PluginCards from '../../components/PluginCards.astro';
+
+## Pick a plugin
+
+Add the marketplace once, then install the plugins you want:
 
 ```text
 /plugin marketplace add AIDevBuilds/skills
-/plugin install dev@aidevbuilds
 ```
 
-<Counts />
-
-## Every skill and hook
-
-| Name | Kind | What it does for you |
-|---|---|---|
-| [brief](/skills/brief/) | skill | Writes a design conversation down as a brief with numbered acceptance tests; open points stay open |
-| [work-orders](/skills/work-orders/) | skill | Splits a big brief into end-to-end pieces, checked for coverage, cycles and file clashes |
-| [prove-idea](/skills/prove-idea/) | skill | Answers one open question with throwaway code in a separate copy: will it work, does the logic hold, which layout |
-| [blueprint](/skills/blueprint/) | skill | Compares two shapes for a change, writes down the one you pick, builds to it |
-| [prove-build](/skills/prove-build/) | skill | Builds test first, one slice at a time, with each red, green and undo check run and recorded |
-| [break-it](/skills/break-it/) | skill + agent | Attacks a change from several angles; only breaks rerun in a fresh tree are reported |
-| [verify-ui](/skills/verify-ui/) | skill | Uses the page you changed in a real browser, at phone and desktop width, with pass or fail per step |
-| [prove-done](/skills/prove-done/) | skill | Matches each claim in the closing message to the run that proves it, and marks what is unproven |
-| [root-cause](/skills/root-cause/) | skill | Finds a bug's cause before any fix, then fixes it at the source with a regression test seen failing |
-| [restructure](/skills/restructure/) | skill | Finds where the code is hard to change, with measured evidence, and takes one candidate to blueprint |
-| [walkthrough](/skills/walkthrough/) | skill | Explains how a part of the code works, or where new code should live, with every line reference checked |
-| [docsmith](/skills/docsmith/) | skill | Writes or repairs a README or docs page, holds it against the code, and runs its commands in a clean copy after your yes |
-| [prune-comments](/skills/prune-comments/) | skill | Removes comments that only repeat the code, asks about wrong ones, and proves that no code changed |
-| [smart-commit](/skills/smart-commit/) | skill | One clean commit: no secrets, unrelated changes split, a message in your repo's style |
-| [create-pr](/skills/create-pr/) | skill | A pull request written for the reviewer, with checks run, risk called and the brief linked |
-| [review-pr](/skills/review-pr/) | skill + agent | A read-only review with evidence for every finding and an acceptance map |
-| [trust-audit](/skills/trust-audit/) | skill | Checks what a change brings in from outside: vulnerable, swapped or brand-new packages, and workflows a stranger can abuse |
-| [release](/skills/release/) | skill | Version, changelog and tag that agree, with nothing internal published |
-| [agent-forge](/skills/agent-forge/) | skill (`agent-kit`) | Writes or trims agent, skill and `CLAUDE.md` files from one template, and lints them |
-| [prove-skill](/skills/prove-skill/) | skill (`agent-kit`) | Tests a skill with and without it, to see if it changes what Claude does |
-| [git-safety](/hooks/git-safety/) | hook | Blocks force pushes, discarded work, deletes on GitHub, skipped hooks and unsigned commits |
-| [shell-safety](/hooks/shell-safety/) | hook | Blocks secret reads, deletes outside the project and downloaded scripts piped to a shell |
-| [prove-done](/hooks/prove-done/) | hook | No "done" or "tests pass" when nothing ran after the last code edit |
-| [fail-first](/hooks/fail-first/) | hook | Optional: no new production code until a test has been seen failing |
-| [pr-review-reminder](/hooks/pr-review-reminder/) | hook | Makes sure each new pull request gets reviewed before it reaches you |
+<PluginCards />
 
 ## Why these
 
@@ -73,6 +46,3 @@ import Counts from '../../components/Counts.astro';
 		Skills read your checks, conventions and decision records, and follow them.
 	</Card>
 </CardGrid>
-
-<LinkCard title="From idea to working code" description="brief → work-orders → blueprint → prove-build → review" href="/workflows/idea-to-code/" />
-<LinkCard title="Ship a change safely" description="smart-commit → create-pr → review-pr → release" href="/workflows/ship-a-change/" />

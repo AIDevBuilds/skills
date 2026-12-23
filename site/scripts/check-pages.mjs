@@ -51,6 +51,23 @@ for (const kind of ['skills', 'hooks']) {
 	}
 }
 
+// Every plugin has its own page, which links each of its skills and hooks, and is listed in plugins.ts.
+const listed = readFileSync(fileURLToPath(new URL('../src/data/plugins.ts', import.meta.url)), 'utf8');
+for (const plugin of dirs(`${root}plugins/`)) {
+	if (!listed.includes(`id: '${plugin}'`)) problems.push(`plugin "${plugin}" is not in src/data/plugins.ts`);
+	const file = `${docs}${plugin}.mdx`;
+	if (!existsSync(file)) {
+		problems.push(`no page for plugin "${plugin}": add src/content/docs/${plugin}.mdx`);
+		continue;
+	}
+	const text = readFileSync(file, 'utf8');
+	for (const kind of ['skills', 'hooks']) {
+		for (const name of dirs(`${root}plugins/${plugin}/${kind}/`)) {
+			if (items[kind].has(name) && !text.includes(`(/${kind}/${name}/)`)) problems.push(`${plugin}.mdx does not link ${kind}/${name}`);
+		}
+	}
+}
+
 const allText = [];
 const walk = (p) => {
 	for (const f of readdirSync(p)) {
